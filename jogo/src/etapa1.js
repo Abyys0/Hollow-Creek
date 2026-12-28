@@ -3,6 +3,7 @@
 // tudo em coordenadas do blender (x, y, z para cima). B2T leva para o three (x, z, -y)
 import * as THREE from 'three';
 import * as SH from './shaders.js';
+import { criaEtapa2 } from './etapa2.js';
 import fElite from '../node_modules/@fontsource/special-elite/files/special-elite-latin-400-normal.woff2';
 import fGrace from '../node_modules/@fontsource/covered-by-your-grace/files/covered-by-your-grace-latin-400-normal.woff2';
 import fReenie from '../node_modules/@fontsource/reenie-beanie/files/reenie-beanie-latin-400-normal.woff2';
@@ -24,6 +25,7 @@ export async function criaEtapa1(o) {
   }
   const B2T = ext.B2T;
   // ---------------------------------------------------------------- materiais (cada objeto tem o seu, para poder acender o realce)
+  const G2 = {};  // ganchos que a etapa 2 preenche
   const MT = ext.MT;
   function matE(m, real, tex, extra = {}) {
     const d = { REALCE: 1 };
@@ -56,7 +58,7 @@ export async function criaEtapa1(o) {
     for (const q of partes) addParte(ob, q);
     todos.push(ob); return ob;
   }
-  function addParte(ob, q) { const m = new THREE.Mesh(q.geo, matE(q.mat || 'papel', ob.R, q.tex)); m.matrixAutoUpdate = false; m.frustumCulled = false; m.userData.L = q.L || new THREE.Matrix4(); ob.g.add(m); ob.partes.push(m); return m }
+  function addParte(ob, q) { const m = new THREE.Mesh(q.geo, matE(q.mat || 'papel', ob.R, q.tex, { recorte: q.recorte })); m.matrixAutoUpdate = false; m.frustumCulled = false; m.userData.L = q.L || new THREE.Matrix4(); ob.g.add(m); ob.partes.push(m); return m }
   const _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _v = V3(0, 0, 0), _v2 = V3(0, 0, 0), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _s = V3(1, 1, 1);
   function aplica(ob) { ob.g.matrix.copy(B2T).multiply(ob.M); for (const m of ob.g.children) m.matrix.copy(m.userData.L || _m.identity()); ob.g.matrixWorldNeedsUpdate = true }
   for (const ob of []) aplica(ob);
@@ -195,33 +197,40 @@ export async function criaEtapa1(o) {
   const TAREFAS = [
     { id: 'ponto', curto: 'ponto de entrada', txt: 'Bater o ponto na entrada.' },
     { id: 'regras', curto: 'folha de regras lida', txt: 'Ler a folha de regras do corredor dos fundos.' },
-    { id: 'caixa', curto: 'caixa no corredor 3', txt: 'Levar a caixa do corredor 3 que está no estoque até o corredor 3.' },
+    { id: 'repor', curto: 'corredor 3 reposto', txt: 'Repor o corredor 3. A lista está atrás desta folha.' },
+    { id: 'salao', curto: 'pano no salão', txt: 'Passar o pano no salão, dos fundos até a entrada.' },
+    { id: 'vidros', curto: 'vidros das geladeiras', txt: 'Limpar os vidros das geladeiras.' },
+    { id: 'banheiro', curto: 'banheiro limpo', txt: 'Banheiro: pia e chão.' },
+    { id: 'lixo', curto: 'lixo na caçamba', txt: 'Lixo do salão para a caçamba dos fundos.' },
     { id: 'saida', curto: 'ponto de saída', txt: 'Bater o ponto na saída. Às 6h, nem antes, nem depois.' },
   ];
-  const feito = {}, ordem = [];
+  const feito = {}, ordem = []; let pagina = 0;
   function desenhaFolha() {
+    if (pagina === 1 && G2.folha2) { G2.folha2(folha.x, PAPEL); folha.t.needsUpdate = true; return }
     const x = folha.x, w = 1024, h = 1320; const R = PAPEL(x, w, h, '#f1ead6', 5, .5);
     x.fillStyle = '#2a2622'; x.textAlign = 'left'; x.font = '44px "HC Elite"'; x.fillText('HOLLOW CREEK 24H', 80, 150); x.font = '30px "HC Elite"'; x.fillText('GAS & GROCERY  ·  RT. 9', 80, 194);
-    x.font = '34px "HC Elite"'; x.fillText('TURNO DA NOITE  —  NOITE 1', 80, 270); x.fillText('SEGUNDA, 14 DE NOVEMBRO DE 1994', 80, 316);
-    x.font = '32px "HC Elite"'; x.fillText('Funcionário:', 80, 392); x.strokeStyle = '#2a2622'; x.lineWidth = 2; x.beginPath(); x.moveTo(310, 398); x.lineTo(944, 398); x.stroke();
-    if (salvo.apelido) { x.font = '64px "HC Grafite"'; x.fillStyle = 'rgba(58,58,62,.9)'; x.fillText(salvo.apelido, 330, 392) }
-    x.fillStyle = '#2a2622'; x.font = '32px "HC Elite"'; x.fillText('Tarefas de hoje:', 80, 480);
-    let y = 556;
+    // folha cheia (etapa 2): tudo mais junto para caber
+    const cp = TAREFAS.length > 4, FS = cp ? 27 : 31, LH = cp ? 36 : 44, GAP = cp ? 42 : 84, CB = cp ? 32 : 40;
+    x.font = (cp ? 31 : 34) + 'px "HC Elite"'; x.fillText('TURNO DA NOITE  —  NOITE 1', 80, cp ? 252 : 270); x.fillText('SEGUNDA, 14 DE NOVEMBRO DE 1994', 80, cp ? 292 : 316);
+    const yf = cp ? 360 : 392; x.font = (cp ? 30 : 32) + 'px "HC Elite"'; x.fillText('Funcionário:', 80, yf); x.strokeStyle = '#2a2622'; x.lineWidth = 2; x.beginPath(); x.moveTo(cp ? 296 : 310, yf + 6); x.lineTo(944, yf + 6); x.stroke();
+    if (salvo.apelido) { x.font = (cp ? 58 : 64) + 'px "HC Grafite"'; x.fillStyle = 'rgba(58,58,62,.9)'; x.fillText(salvo.apelido, cp ? 316 : 330, yf) }
+    x.fillStyle = '#2a2622'; x.font = (cp ? 30 : 32) + 'px "HC Elite"'; x.fillText('Tarefas de hoje:', 80, cp ? 436 : 480);
+    let y = cp ? 500 : 556;
     for (let i = 0; i < TAREFAS.length; i++) {
-      const t = TAREFAS[i]; x.strokeStyle = '#2a2622'; x.lineWidth = 3; x.strokeRect(86, y - 34, 40, 40);
-      x.fillStyle = '#2a2622'; x.font = '31px "HC Elite"';
+      const t = TAREFAS[i]; x.strokeStyle = '#2a2622'; x.lineWidth = 3; x.strokeRect(86, y - CB + 6, CB, CB);
+      x.fillStyle = '#2a2622'; x.font = FS + 'px "HC Elite"';
       // quebra de linha
       const pal = t.txt.split(' '); let ln = '', yy = y, n = 0;
-      for (const p of pal) { const tt = ln ? ln + ' ' + p : p; if (x.measureText(tt).width > 760 && ln) { x.fillText(ln, 150, yy); ln = p; yy += 44; n++ } else ln = tt } x.fillText(ln, 150, yy);
+      for (const p of pal) { const tt = ln ? ln + ' ' + p : p; if (x.measureText(tt).width > 760 && ln) { x.fillText(ln, 140, yy); ln = p; yy += LH; n++ } else ln = tt } x.fillText(ln, 140, yy);
       if (feito[t.id]) {
-        x.save(); x.strokeStyle = 'rgba(62,62,66,.88)'; x.lineWidth = 7; x.lineCap = 'round'; x.beginPath(); x.moveTo(90, y - 14); x.quadraticCurveTo(100, y - 2, 106, y + 6); x.quadraticCurveTo(122, y - 30, 146, y - 58); x.stroke();
-        x.font = '38px "HC Grafite"'; x.fillStyle = 'rgba(70,70,74,.8)'; x.fillText(fmt(feito[t.id]), 860, y); x.restore();
+        const k = CB / 40; x.save(); x.strokeStyle = 'rgba(62,62,66,.88)'; x.lineWidth = 7 * k; x.lineCap = 'round'; x.beginPath(); x.moveTo(90, y - 14 * k); x.quadraticCurveTo(90 + 10 * k, y - 2 * k, 90 + 16 * k, y + 6 * k); x.quadraticCurveTo(90 + 32 * k, y - 30 * k, 90 + 56 * k, y - 58 * k); x.stroke();
+        x.font = (cp ? 34 : 38) + 'px "HC Grafite"'; x.fillStyle = 'rgba(70,70,74,.8)'; x.fillText(fmt(feito[t.id]), 860, y); x.restore();
       }
-      y = yy + 84;
+      y = yy + GAP + (cp ? 0 : 0);
     }
-    x.fillStyle = '#2a2622'; x.font = '29px "HC Elite"'; y += 10;
-    for (const l of ['Ninguém sai antes das seis. A loja não fecha.', 'O cartão fica no relógio. A prancheta volta', 'para o gancho.']) { x.fillText(l, 80, y); y += 42 }
-    x.font = '78px "HC Patrao"'; x.fillStyle = 'rgba(28,36,100,.92)'; x.fillText('— O Patrão', 560, y + 70);
+    x.fillStyle = '#2a2622'; x.font = (cp ? 26 : 29) + 'px "HC Elite"'; y += cp ? 6 : 10;
+    for (const l of cp ? ['Ninguém sai antes das seis. A loja não fecha.', 'O cartão fica no relógio. A prancheta volta para o gancho.'] : ['Ninguém sai antes das seis. A loja não fecha.', 'O cartão fica no relógio. A prancheta volta', 'para o gancho.']) { x.fillText(l, 80, y); y += cp ? 36 : 42 }
+    x.font = (cp ? 70 : 78) + 'px "HC Patrao"'; x.fillStyle = 'rgba(28,36,100,.92)'; x.fillText('— O Patrão', 560, y + (cp ? 52 : 70));
     // marca de grampo e de dedo
     x.fillStyle = 'rgba(60,60,60,.5)'; x.fillRect(470, 30, 84, 5); x.fillStyle = 'rgba(90,70,40,.06)'; x.beginPath(); x.ellipse(880, 1180, 70, 90, .4, 0, 7); x.fill();
     folha.t.needsUpdate = true;
@@ -238,28 +247,70 @@ export async function criaEtapa1(o) {
   }
   posePendurada(prancheta.M); aplica(prancheta);
 
-  // ---------------------------------------------------------------- caixa do corredor 3
-  const CX = I.caixa;
-  const etq = canvasTex(512, 333), lado = canvasTex(256, 150);
+  // ---------------------------------------------------------------- caixas de papelao do estoque (etapa 2: varias, cada uma com a sua etiqueta; as abas abrem)
+  const CX = I.caixa, C2 = H.etapa2 && H.etapa2.caixa2, temAbas = !!(C2 && ext.OBJ.cx_corpo);
+  const lado = canvasTex(256, 150);
   {
-    const x = etq.x; PAPEL(x, 512, 333, '#f3efe4', 23, .3); x.strokeStyle = '#1b1b1b'; x.lineWidth = 5; x.strokeRect(8, 8, 496, 317); x.fillStyle = '#1b1b1b'; x.textAlign = 'left';
-    x.font = '700 30px "HC Oswald"'; x.fillText('HOLLOW CREEK 24H · ESTOQUE', 24, 48); x.fillRect(8, 62, 496, 4);
-    x.font = '700 96px "HC Oswald"'; x.fillText('CORREDOR 3', 24, 160); x.font = '500 34px "HC Oswald"'; x.fillText('SOPAS E ENLATADOS · 24 UN', 24, 212);
-    x.font = '26px "HC Elite"'; x.fillText('LOTE 11-94  ·  CONFERIDO:', 24, 268); x.font = '46px "HC Patrao"'; x.fillStyle = 'rgba(28,36,100,.9)'; x.fillText('R.', 380, 272);
-    for (let i = 0; i < 34; i++) { x.fillStyle = '#1b1b1b'; const ww = 2 + (i * 7 % 5); x.fillRect(24 + i * 9, 290, ww, 26) }
-    etq.t.needsUpdate = true;
     const y = lado.x; y.fillStyle = 'rgba(0,0,0,0)'; y.clearRect(0, 0, 256, 150); y.fillStyle = 'rgba(40,24,14,.82)'; y.textAlign = 'center'; y.font = '700 30px "HC Oswald"'; y.fillText('ESTE LADO', 128, 44); y.fillText('PARA CIMA', 128, 80);
     for (const ax of [74, 182]) { y.beginPath(); y.moveTo(ax, 96); y.lineTo(ax - 22, 124); y.lineTo(ax - 8, 124); y.lineTo(ax - 8, 146); y.lineTo(ax + 8, 146); y.lineTo(ax + 8, 124); y.lineTo(ax + 22, 124); y.closePath(); y.fill() } lado.t.needsUpdate = true;
   }
-  const partesCaixa = [];
-  for (const e of CX.etiqueta) partesCaixa.push({ geo: plano(e.w, e.h), tex: etq.t, mat: 'papel', L: ori(V3(...e.c), V3(0, 0, 1), V3(...e.n)) });
-  for (const e of CX.lado) partesCaixa.push({ geo: plano(e.w, e.h), tex: lado.t, mat: 'papelao', L: ori(V3(...e.c), V3(0, 0, 1), V3(...e.n)), recorte: true });
-  const caixa = objeto('caixa', []);
-  for (const q of partesCaixa) { const m = new THREE.Mesh(q.geo, matE(q.mat, caixa.R, q.tex, { recorte: q.recorte })); m.matrixAutoUpdate = false; m.frustumCulled = false; m.userData.L = q.L; caixa.g.add(m) }
-  const CX0 = { x: -.25, y: 21.72, yaw: Math.PI / 2 + .07 };
-  const caixaChao = (x, y, yaw, o) => (o || new THREE.Matrix4()).makeRotationZ(yaw).setPosition(x, y, F);
-  caixaChao(CX0.x, CX0.y, CX0.yaw, caixa.M); aplica(caixa);
-  caixa.chao = { x: CX0.x, y: CX0.y, yaw: CX0.yaw };
+  function desenhaEtiqueta(x, d) {
+    PAPEL(x, 512, 333, '#f3efe4', 23 + (d.semente || 0), .3); x.strokeStyle = '#1b1b1b'; x.lineWidth = 5; x.strokeRect(8, 8, 496, 317); x.fillStyle = '#1b1b1b'; x.textAlign = 'left';
+    x.font = '700 30px "HC Oswald"'; x.fillText('HOLLOW CREEK 24H · ESTOQUE', 24, 48); x.fillRect(8, 62, 496, 4);
+    x.font = '700 96px "HC Oswald"'; x.fillText('CORREDOR ' + d.corredor, 24, 160); x.font = '500 34px "HC Oswald"';
+    let t = d.linha; while (x.measureText(t).width > 466 && x.font.indexOf('22px') < 0) { const n = parseInt(x.font.match(/(\d+)px/)[1]) - 2; x.font = `500 ${n}px "HC Oswald"`; if (n <= 22) break } x.fillText(t, 24, 212);
+    x.font = '26px "HC Elite"'; x.fillText('LOTE ' + (d.lote || '11-94') + '  ·  CONFERIDO:', 24, 268); x.font = '46px "HC Patrao"'; x.fillStyle = 'rgba(28,36,100,.9)'; x.fillText(d.conf || 'R.', 380, 272);
+    for (let i = 0; i < 34; i++) { x.fillStyle = '#1b1b1b'; const ww = 2 + ((i + (d.semente || 0)) * 7 % 5); x.fillRect(24 + i * 9, 290, ww, 26) }
+  }
+  const caixaChao = (x, y, yaw, o, z = F) => (o || new THREE.Matrix4()).makeRotationZ(yaw).setPosition(x, y, z);
+  // abas: 0 fechada, 1 aberta (as compridas abrem primeiro, depois as curtas)
+  const _rx = new THREE.Matrix4(), _rz = new THREE.Matrix4();
+  function poeAbas(ob, a) {
+    if (!ob.abas) return; ob.aberta = a; const W = C2.w, D = C2.d, Hh = C2.h, E = C2.esp, aL = ss(0, .6, a), aC = ss(.35, 1, a);
+    for (const f of ob.abas) {
+      const H_ = f.L || (f.L = new THREE.Matrix4());
+      if (f.k === 0) H_.makeTranslation(0, -D / 2 + .0015, Hh - .0015).multiply(_rx.makeRotationX(aL * (Math.PI - .42)));
+      else if (f.k === 1) H_.makeTranslation(0, D / 2 - .0015, Hh - .0015).multiply(_rz.makeRotationZ(Math.PI)).multiply(_rx.makeRotationX(aL * (Math.PI - .50)));
+      else if (f.k === 2) H_.makeTranslation(-W / 2 + E, 0, Hh - .0045).multiply(_rz.makeRotationZ(-Math.PI / 2)).multiply(_rx.makeRotationX(aC * (Math.PI - .62)));
+      else H_.makeTranslation(W / 2 - E, 0, Hh - .0045).multiply(_rz.makeRotationZ(Math.PI / 2)).multiply(_rx.makeRotationX(aC * (Math.PI - .56)));
+      for (const m of f.ms) m.userData.L = H_;
+    }
+    aplica(ob);
+  }
+  const CAIXAS = [];
+  function novaCaixa(d) {
+    const ob = objeto(temAbas ? 'cx_corpo' : 'caixa', []); ob.d = d; ob.id = 'cx' + CAIXAS.length; ob.aberta = 0; ob.sob = null; ob.topo = null; ob.carrinho = null;
+    const etq = canvasTex(512, 333); desenhaEtiqueta(etq.x, d); etq.t.needsUpdate = true; ob.etq = etq;
+    for (const e of CX.etiqueta) addParte(ob, { geo: plano(e.w, e.h), tex: etq.t, mat: 'papel', L: ori(V3(...e.c), V3(0, 0, 1), V3(...e.n)) });
+    for (const e of CX.lado) addParte(ob, { geo: plano(e.w, e.h), tex: lado.t, mat: 'papelao', L: ori(V3(...e.c), V3(0, 0, 1), V3(...e.n)), recorte: true });
+    if (temAbas) { ob.abas = []; for (const [nome, k] of [['cx_abaL', 0], ['cx_abaL', 1], ['cx_abaC', 2], ['cx_abaC', 3]]) ob.abas.push({ k, ms: ext.OBJ[nome].map(p => addParte(ob, { geo: p.g, mat: p.m })) }) }
+    ob.ini = { ...d.onde }; CAIXAS.push(ob); return ob;
+  }
+  // as caixas: a do corredor 3 da etapa 1 continua a primeira (mesmo lugar)
+  // corredor 3: as que repoem; as outras sao de outros corredores (achar a certa pela etiqueta)
+  const PI2 = Math.PI / 2;
+  const DEFCX = [
+    { corredor: 3, linha: 'SOPAS E ENLATADOS · 24 UN', tipo: 'k1', n: 24, onde: { x: -.25, y: 21.72, yaw: PI2 + .07 }, conf: 'R.' },
+    { corredor: 3, linha: 'SOPAS E ENLATADOS · 24 UN', tipo: 'k1', n: 24, onde: { x: -.27, y: 21.24, yaw: PI2 - .04 }, conf: 'R.', semente: 3, lote: '11-94' },
+    { corredor: 3, linha: 'CHILI FIREHOUSE · 24 UN', tipo: 'k2', n: 24, onde: { sobre: 1, giro: .05 }, conf: 'R.', semente: 5, lote: '10-94' },
+    { corredor: 3, linha: 'FRUTAS EM CALDA · 24 UN', tipo: 'k3', n: 24, onde: { x: -.24, y: 22.20, yaw: PI2 + .03 }, conf: 'D.H.', semente: 7, lote: '11-94' },
+    { corredor: 3, linha: 'TOMATE EM LATA · 18 UN', tipo: 'k4', n: 18, onde: { x: -.26, y: 20.76, yaw: PI2 - .06 }, conf: 'R.', semente: 9, lote: '09-94' },
+    { corredor: 1, linha: 'BISCOITOS E SALGADINHOS · 12 UN', outro: true, onde: { sobre: 3, giro: -.04 }, conf: 'M.A.', semente: 11, lote: '11-94' },
+    { corredor: 5, linha: 'PRODUTOS DE LIMPEZA · 6 UN', outro: true, onde: { x: -.86, y: 21.02, yaw: PI2 + .11 }, conf: 'R.', semente: 13, lote: '08-94' },
+    { corredor: 2, linha: 'CAFÉ E MATINAIS · 12 UN', outro: true, onde: { sobre: 4, giro: .06 }, conf: 'D.H.', semente: 15, lote: '11-94' },
+  ];
+  for (const d of DEFCX) novaCaixa(d);
+  let caixa = CAIXAS[0];
+  const CX0 = DEFCX[0].onde;
+  // posicao inicial de cada caixa (no chao ou em cima de outra)
+  function caixaInicial(ob) {
+    const w = ob.ini; ob.sob = null; ob.topo = null; ob.carrinho = null; poeAbas(ob, 0);
+    if (w.sobre != null) { const b = CAIXAS[w.sobre]; ob.sob = b; b.topo = ob; ob.M.copy(b.M).multiply(new THREE.Matrix4().makeTranslation(0, 0, CX.h + .002)).multiply(new THREE.Matrix4().makeRotationZ(w.giro || 0)); ob.chao = null }
+    else { caixaChao(w.x, w.y, w.yaw, ob.M); ob.chao = { x: w.x, y: w.y, yaw: w.yaw } }
+    aplica(ob);
+  }
+  for (const ob of CAIXAS) if (ob.ini.sobre == null) caixaInicial(ob);
+  for (const ob of CAIXAS) if (ob.ini.sobre != null) caixaInicial(ob);
   // mapa de colisao: a caixa no chao e o relogio de ponto viram obstaculo
   const { CX: CMX, cx0, cy0, CC } = CMd; const guardado = new Map();
   function marca(cx, cy, yaw, hw, hd, v, id) {
@@ -270,7 +321,7 @@ export async function criaEtapa1(o) {
   function desmarca(id) { const L = guardado.get(id); if (!L) return; for (let k = L.length - 1; k >= 0; k--) CM[L[k][0]] = L[k][1]; guardado.delete(id) }
   const livre = (cx, cy, yaw, hw, hd) => { const c = Math.cos(yaw), s = Math.sin(yaw); for (let a = -1; a <= 1.001; a += .25) for (let b = -1; b <= 1.001; b += .25) { const lx = a * hw, ly = b * hd, x = cx + c * lx - s * ly, y = cy + s * lx + c * ly; const i = Math.floor((y - cy0) / CC) * CMX + Math.floor((x - cx0) / CC); if (CM[i]) return false } return true };
   marca(PT.p[0] + PT.D / 2, PT.p[1], 0, PT.D / 2 + .01, PT.W / 2, 2, 'ponto');
-  marca(CX0.x, CX0.y, CX0.yaw, CX.w / 2, CX.d / 2, 2, 'caixa');
+  for (const ob of CAIXAS) if (ob.chao) marca(ob.chao.x, ob.chao.y, ob.chao.yaw, CX.w / 2, CX.d / 2, 2, ob.id);
 
   // ---------------------------------------------------------------- cracha: apelido em quatro faixas de fita de rotular
   const ACS = TX.h_acess; let crachaBase = null;
@@ -305,7 +356,7 @@ export async function criaEtapa1(o) {
   css.textContent = `#e1-mira{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:rgba(240,232,214,.85);box-shadow:0 0 4px rgba(0,0,0,.8);opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;z-index:20}
 #e1-mira.on{opacity:.9}#e1-mira.perto{transform:scale(1.5)}
 #e1-acao{position:fixed;left:0;right:0;top:calc(50% + 34px);text-align:center;font:500 17px "HC Oswald",Oswald,sans-serif;letter-spacing:.06em;color:#efe6d2;text-shadow:0 1px 4px #000,0 0 12px rgba(0,0,0,.8);opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
-#e1-acao.on{opacity:1}#e1-acao .k{display:inline-block;min-width:22px;padding:1px 6px;margin-right:9px;border:1px solid rgba(239,230,210,.75);border-radius:3px;font-weight:700;background:rgba(0,0,0,.35)}#e1-acao .off{opacity:.55}
+#e1-acao.on{opacity:1}#e1-acao .k2{margin-left:22px}#e1-acao .k{display:inline-block;min-width:22px;padding:1px 6px;margin-right:9px;border:1px solid rgba(239,230,210,.75);border-radius:3px;font-weight:700;background:rgba(0,0,0,.35)}#e1-acao .off{opacity:.55}
 #e1-aviso{position:fixed;left:0;right:0;bottom:12%;text-align:center;font:400 19px "HC Elite",monospace;color:#e8dcc0;text-shadow:0 1px 5px #000;opacity:0;transition:opacity .6s;pointer-events:none;z-index:20}#e1-aviso.on{opacity:1}
 #e1-nome{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);z-index:30}#e1-nome.on{display:flex}
 #e1-nome .c{width:min(560px,86vw);padding:30px 36px 26px;background:#ebe2c6;box-shadow:0 14px 50px rgba(0,0,0,.7);color:#2b2520;font:400 20px "HC Elite",monospace;transform:rotate(-1.2deg)}
@@ -321,7 +372,7 @@ export async function criaEtapa1(o) {
   const uiMira = div('e1-mira'), uiAcao = div('e1-acao'), uiAviso = div('e1-aviso'), uiNome = div('e1-nome', '<div class="c"><div class="t">CARTÃO DE PONTO Nº 411</div><div class="s">Escreva seu nome no cartão. Pode ser um apelido: é o que vai no crachá.</div><div class="l"><span>NOME</span><div class="v"></div></div><div class="d">Enter confirma · Backspace apaga</div></div>'), uiFim = div('e1-fim', '<div class="c"></div>');
   let avisoT = 0; const aviso = (t, d = 2.6) => { uiAviso.textContent = t; uiAviso.classList.add('on'); avisoT = d };
   let acaoTxt = '';
-  const mostraAcao = (k, t, off) => { const h = t ? (k ? `<span class="k">${k}</span>` : '') + `<span class="${off ? 'off' : ''}">${t}</span>` : ''; if (h !== acaoTxt) { acaoTxt = h; if (h) uiAcao.innerHTML = h; uiAcao.classList.toggle('on', !!h) } };
+  const mostraAcao = (k, t, off, k2, t2) => { const h = t ? (k ? `<span class="k">${k}</span>` : '') + `<span class="${off ? 'off' : ''}">${t}</span>` + (k2 ? `<span class="k k2">${k2}</span><span>${t2}</span>` : '') : ''; if (h !== acaoTxt) { acaoTxt = h; if (h) uiAcao.innerHTML = h; uiAcao.classList.toggle('on', !!h) } };
 
   // ---------------------------------------------------------------- som
   const som = (n, p, g = 0, ref = 1.2) => { const A = getA(); if (A && A.som) A.som(n, p ? [p.x, p.z, -p.y] : null, { g, ref }) };
@@ -472,11 +523,11 @@ export async function criaEtapa1(o) {
     ob: null, dist: () => S.mao === 'prancheta' && !S.ambas ? Math.min(raioOBB(new THREE.Matrix4().makeRotationZ(Math.PI / 2).setPosition(GAN.x + .02, GAN.y, GAN.z - .16), .14, .06, .2), Infinity) : Infinity,
     txt: () => ['E', 'Pendurar a prancheta'], usa: () => penduraPrancheta(),
   });
-  // caixa no chao
-  COISAS.push({
-    ob: caixa, dist: () => S.ambas === 'caixa' || seq ? Infinity : raioOBB(caixa.M.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0, CX.h / 2)), CX.w / 2 + .02, CX.d / 2 + .02, CX.h / 2 + .02),
-    txt: () => S.mao === 'cartao' ? ['', 'Guarde o cartão antes', true] : ['E', 'Pegar a caixa'],
-    usa: () => pegaCaixa(),
+  // caixas (no chao, em cima de outra ou no carrinho)
+  for (const cx of CAIXAS) COISAS.push({
+    ob: cx, cx, dist: () => (S.ambas === 'caixa' && caixa === cx) || seq || cx.topo ? Infinity : raioOBB(cx.M.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0, CX.h / 2)), CX.w / 2 + .02, CX.d / 2 + .02, CX.h / 2 + .02),
+    txt: () => { if (G2.txtCaixa) { const r = G2.txtCaixa(cx); if (r) return r } return S.mao === 'cartao' ? ['', 'Guarde o cartão antes', true] : S.ambas ? ['', 'As mãos estão ocupadas', true] : ['E', 'Pegar a caixa'] },
+    usa: () => pegaCaixa(cx),
   });
   let alvoAt = null, segurando = null;
 
@@ -543,11 +594,13 @@ export async function criaEtapa1(o) {
   const polo = () => V3(0, 0, 0).copy(rt).multiplyScalar(-.55).addScaledVector(UP, -.8).addScaledVector(fw, -.2);
   const poloD = () => V3(0, 0, 0).copy(rt).multiplyScalar(.55).addScaledVector(UP, -.8).addScaledVector(fw, -.2);
   // caixa: pega do chao (agacha e curva), carrega com as duas maos, poe no chao onde estiver olhando
-  function pegaCaixa() {
+  function pegaCaixa(cx) {
     if (S.mao === 'cartao') { aviso('Guarde o cartão antes'); return }
+    if (S.ambas) { aviso('As mãos estão ocupadas'); return }
+    if (cx) caixa = cx; const zc = caixa.M.elements[14] - F, alta = cl((zc - .05) / .55, 0, 1), cAg = 1 - alta;
     const comPr = S.mao === 'prancheta'; S.lendoAlvo = 0;
     aviso(comPr ? 'Prancheta debaixo do braço. Sem lanterna com as duas mãos ocupadas.' : 'Sem lanterna com as duas mãos ocupadas.', 3.4);
-    S.trava = 1; S.ambas = 'caixa'; lanternaAntes = ctl.flash; ctl.flash = 0; her.lanterna(false); desmarca('caixa');
+    S.trava = 1; S.ambas = 'caixa'; lanternaAntes = ctl.flash; ctl.flash = 0; her.lanterna(false); desmarca(caixa.id); if (caixa.sob) { caixa.sob.topo = null; caixa.sob = null } if (caixa.carrinho && G2.saiCarrinho) G2.saiCarrinho(caixa);
     const c = V3(0, 0, 0).setFromMatrixPosition(caixa.M), Y = V3(0, 0, 0).setFromMatrixColumn(caixa.M, 1); Y.z = 0; Y.normalize();
     let sN = (P.x - c.x) * Y.x + (P.y - c.y) * Y.y > 0 ? Y.clone() : Y.clone().negate(); let alvo = V3(c.x + sN.x * DCX, c.y + sN.y * DCX, 0);
     if (!livreP(alvo.x, alvo.y)) { sN.negate(); alvo.set(c.x + sN.x * DCX, c.y + sN.y * DCX, 0); if (!livreP(alvo.x, alvo.y)) { sN.set(P.x - c.x, P.y - c.y, 0).normalize(); alvo.set(c.x + sN.x * DCX, c.y + sN.y * DCX, 0); if (!livreP(alvo.x, alvo.y)) alvo.set(P.x, P.y, 0) } }
@@ -563,31 +616,43 @@ export async function criaEtapa1(o) {
       passos.push({ d: .22, ini: () => { S.mao = null; S.pranchetaBraco = true; som('e1_papel', eye, -10, .6) }, f: k => { alvoMao('l', poseBraco(_m), GRIP.pranchetaF, 1 - ss(0, 1, k), poloE(true), 0, 0) } });
     }
     // 2) chega perto do lado comprido, vira de frente, agacha e curva; as maos vao aos cantos de baixo
-    passos.push({ d: .70, ini: () => { pit0 = P.pit; x0 = P.x; y0 = P.y; yaw0 = P.yaw; S.mao = null }, f: k => { const e = ss(0, .75, k); P.x = lerp(x0, alvo.x, e); P.y = lerp(y0, alvo.y, e); P.yaw = angL(yaw0, yaw1, e); corpo(); P.crx = ss(.1, 1, k); A_.dobra = ss(.2, 1, k) * 1.75; P.pit = lerp(pit0, -.95, ss(0, 1, k) * .7); maosCaixa(de, ss(.45, 1, k), 1, S.pranchetaBraco) } });
+    passos.push({ d: .70, ini: () => { pit0 = P.pit; x0 = P.x; y0 = P.y; yaw0 = P.yaw; S.mao = null }, f: k => { const e = ss(0, .75, k); P.x = lerp(x0, alvo.x, e); P.y = lerp(y0, alvo.y, e); P.yaw = angL(yaw0, yaw1, e); corpo(); P.crx = ss(.1, 1, k) * cAg; A_.dobra = ss(.2, 1, k) * 1.75 * (.35 + .65 * cAg); P.pit = lerp(pit0, -.95 + .5 * alta, ss(0, 1, k) * .7); maosCaixa(de, ss(.45, 1, k), 1, S.pranchetaBraco) } });
     // 3) so levanta quando as duas maos encostaram
     passos.push({ d: .6, min: .15, ate: contato, f: k => maosCaixa(de, 1, 1, S.pranchetaBraco), fim: () => som('e1_caixa_pega', V3(0, 0, 0).setFromMatrixPosition(de), -1) });
     // 4) levanta junto ao corpo
-    passos.push({ d: .70, ini: () => { S.caixaSegue = true }, f: k => { const h = poseCaixaMao(_m); mistura(de, h, ss(0, 1, k), caixa.M); aplica(caixa); P.crx = 1 - ss(.25, 1, k); A_.dobra = 1.75 * (1 - ss(0, .85, k)); P.pit = lerp(P.pit, -.35, .04); maosCaixa(caixa.M, 1, 1 - ss(0, .35, k), S.pranchetaBraco) } });
+    passos.push({ d: .70, ini: () => { S.caixaSegue = true; G2.caixaSobe && G2.caixaSobe(caixa) }, f: k => { const h = poseCaixaMao(_m); mistura(de, h, ss(0, 1, k), caixa.M); aplica(caixa); P.crx = cAg * (1 - ss(.25, 1, k)); A_.dobra = 1.75 * (.35 + .65 * cAg) * (1 - ss(0, .85, k)); P.pit = lerp(P.pit, -.35, .04); maosCaixa(caixa.M, 1, 1 - ss(0, .35, k), S.pranchetaBraco) } });
     rodaSeq(passos, () => { S.trava = 0; P.crx = 0; A_.dobra = 0; caixa.chao = null; S.caixaSegue = true; lembra('caixa_pega', 'Pegou a caixa às ' + fmt(S.min)) });
   }
   let lanternaAntes = 0; const _ge = new THREE.Matrix4(), _gd = new THREE.Matrix4(), gUsoE = new THREE.Matrix4(), gUsoD = new THREE.Matrix4();
   function maosCaixa(M, w, chao = 0, aperta = false) {
     const ge = chao > 0 ? mistura(GRIP.caixaE, GRIP.caixaEc, chao, _ge) : GRIP.caixaE, gd = chao > 0 ? mistura(GRIP.caixaD, GRIP.caixaDc, chao, _gd) : GRIP.caixaD; gUsoE.copy(ge); gUsoD.copy(gd); alvoMao('l', M, ge, w, aperta ? poloE(true) : V3(0, 0, 0).copy(rt).multiplyScalar(-.55).addScaledVector(UP, -.75).addScaledVector(fw, -.25), .55, 0); alvoMao('r', M, gd, w, V3(0, 0, 0).copy(rt).multiplyScalar(.55).addScaledVector(UP, -.75).addScaledVector(fw, -.25), .55, 0) }
   function poeCaixa() {
-    // onde: o ponto do chao que esta na mira (ate 1,3 m), senao logo a frente
-    let x = eye.x + fw.x * DCX, y = eye.y + fw.y * DCX;
-    if (vd.z < -.12) { const t = (eye.z - F) / -vd.z, hx = vd.x * t, hy = vd.y * t, hd = Math.hypot(hx, hy); if (hd > .35 && hd < 1.3) { x = eye.x + hx; y = eye.y + hy } }
-    const yaw = P.yaw;
-    if (!livre(x, y, yaw, CX.w / 2 + .02, CX.d / 2 + .02)) { aviso('Não cabe aqui'); return }
-    // de onde o jogador poe: meio metro atras do ponto
-    let px = x - fw.x * DCX, py = y - fw.y * DCX; if (!livreP(px, py)) { px = P.x; py = P.y; const d = Math.hypot(x - px, y - py); if (d < .42 || d > .75) { aviso('Chegue mais perto'); return } }
-    const de = caixa.M.clone(), para = caixaChao(x, y, yaw); const pit0 = P.pit, x0 = P.x, y0 = P.y; S.trava = 1; const br = S.pranchetaBraco;
+    // onde: em cima de outra caixa / no carrinho (etapa 2) ou o ponto do chao que esta na mira (ate 1,3 m), senao logo a frente
+    const dst = G2.destinoCaixa ? G2.destinoCaixa(caixa) : null;
+    let x, y, yaw, para, px, py;
+    if (dst) { if (dst.erro) { aviso(dst.erro); return } para = dst.M.clone(); x = para.elements[12]; y = para.elements[13]; yaw = Math.atan2(para.elements[1], para.elements[0]); px = dst.px; py = dst.py }
+    else {
+      x = eye.x + fw.x * DCX; y = eye.y + fw.y * DCX;
+      if (vd.z < -.12) { const t = (eye.z - F) / -vd.z, hx = vd.x * t, hy = vd.y * t, hd = Math.hypot(hx, hy); if (hd > .35 && hd < 1.3) { x = eye.x + hx; y = eye.y + hy } }
+      yaw = P.yaw;
+      if (!livre(x, y, yaw, CX.w / 2 + .02, CX.d / 2 + .02)) { aviso('Não cabe aqui'); return }
+      // de onde o jogador poe: meio metro atras do ponto
+      px = x - fw.x * DCX; py = y - fw.y * DCX; if (!livreP(px, py)) { px = P.x; py = P.y; const d = Math.hypot(x - px, y - py); if (d < .42 || d > .75) { aviso('Chegue mais perto'); return } }
+      para = caixaChao(x, y, yaw);
+    }
+    const zc = para.elements[14] - F, alta = cl((zc - .05) / .55, 0, 1), cAg = 1 - alta;
+    const de = caixa.M.clone(); const pit0 = P.pit, x0 = P.x, y0 = P.y; S.trava = 1; const br = S.pranchetaBraco;
     const passos = [
-      // desce junto ao corpo; perto do chao as maos trocam para a pegada da aresta
-      { d: .80, f: k => { S.caixaSegue = k < .82; const e = ss(0, .6, k); P.x = lerp(x0, px, e); P.y = lerp(y0, py, e); corpo(); P.crx = ss(0, .8, k); A_.dobra = 1.75 * ss(.1, .9, k); P.pit = lerp(pit0, -.9, ss(0, 1, k) * .6); const h = poseCaixaMao(_m2); const de2 = mistura(de, h, 1 - ss(0, .3, k)); mistura(de2, para, ss(.2, 1, k), caixa.M); aplica(caixa); maosCaixa(caixa.M, 1, ss(.6, 1, k), br) } },
+      // desce junto ao corpo; perto do apoio as maos trocam para a pegada da aresta
+      { d: .80, f: k => { S.caixaSegue = k < .82; const e = ss(0, .6, k); P.x = lerp(x0, px, e); P.y = lerp(y0, py, e); corpo(); P.crx = ss(0, .8, k) * cAg; A_.dobra = 1.75 * ss(.1, .9, k) * (.35 + .65 * cAg); P.pit = lerp(pit0, -.9 + .45 * alta, ss(0, 1, k) * .6); const h = poseCaixaMao(_m2); const de2 = mistura(de, h, 1 - ss(0, .3, k)); mistura(de2, para, ss(.2, 1, k), caixa.M); aplica(caixa); maosCaixa(caixa.M, 1, ss(.6, 1, k), br) } },
       // apoiada: so agora solta
-      { d: .16, ini: () => { S.caixaSegue = false; caixa.M.copy(para); aplica(caixa); som('e1_caixa_poe', V3(x, y, F + .1), 0); marca(x, y, yaw, CX.w / 2, CX.d / 2, 2, 'caixa'); caixa.chao = { x, y, yaw } }, f: k => maosCaixa(caixa.M, 1, 1, br) },
-      { d: .55, f: k => { maosCaixa(caixa.M, 1 - ss(0, .6, k), 1, br); P.crx = 1 - ss(.25, 1, k); A_.dobra = 1.75 * (1 - ss(0, .85, k)) } },
+      { d: .16, ini: () => {
+        S.caixaSegue = false; caixa.M.copy(para); aplica(caixa); som('e1_caixa_poe', V3(x, y, F + zc + .1), 0);
+        if (dst) { caixa.chao = null; if (dst.sobre) { caixa.sob = dst.sobre; dst.sobre.topo = caixa } if (dst.carrinho && G2.entraCarrinho) G2.entraCarrinho(caixa, dst) }
+        else { marca(x, y, yaw, CX.w / 2, CX.d / 2, 2, caixa.id); caixa.chao = { x, y, yaw } }
+        G2.caixaApoiada && G2.caixaApoiada(caixa);
+      }, f: k => maosCaixa(caixa.M, 1, 1, br) },
+      { d: .55, f: k => { maosCaixa(caixa.M, 1 - ss(0, .6, k), 1, br); P.crx = cAg * (1 - ss(.25, 1, k)); A_.dobra = 1.75 * (.35 + .65 * cAg) * (1 - ss(0, .85, k)) } },
     ];
     if (br) {
       // a mao esquerda tira a prancheta de debaixo do braco e volta a segurar
@@ -599,8 +664,9 @@ export async function criaEtapa1(o) {
       S.trava = 0; P.crx = 0; A_.dobra = 0; A_.r.w = 0; S.ambas = null; ctl.flash = lanternaAntes; her.lanterna(true);
       if (br) { S.mao = 'prancheta'; S.pranchetaBraco = false } else A_.l.w = 0;
       const no3 = x > -6.6 && x < -3.0 && y > 3.6 && y < 11.8;
-      lembra('caixa', 'Deixou a caixa ' + (no3 ? 'no corredor 3' : 'longe do corredor 3') + ', ' + ladoGondola(x, y, yaw));
-      if (no3) cumpre('caixa');
+      if (caixa === CAIXAS[0]) lembra('caixa', 'Deixou a caixa ' + (dst && dst.carrinho ? 'no carrinho' : no3 ? 'no corredor 3' : 'longe do corredor 3') + (dst ? '' : ', ' + ladoGondola(x, y, yaw)));
+      if (no3 && caixa.d.corredor === 3) cumpre('caixa');
+      G2.caixaPosta && G2.caixaPosta(caixa, dst);
     });
   }
   const ladoGondola = (x, y, yaw) => { const a = ((yaw % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2); const reta = Math.min(Math.abs(Math.sin(a)), Math.abs(Math.cos(a))) < .17; return (reta ? 'alinhada' : 'torta') + (Math.abs(Math.sin(a)) > .7 ? ', com a etiqueta para a gôndola' : ', com a etiqueta para o fundo da loja') };
@@ -621,15 +687,15 @@ export async function criaEtapa1(o) {
     S.fim = true;
     // habitos deste turno
     let zz = null, mx = 0; for (const k in S.zonas) if (S.zonas[k] > mx) { mx = S.zonas[k]; zz = k }
-    const t = { data: '1994-11-14', noite: 1, entrada: jog.entrada, saida: jog.saida, ordem: ordem.slice(), acoes: S.acoes.slice(-3), zonas: Object.fromEntries(Object.entries(S.zonas).map(([k, v]) => [k, Math.round(v)])), zonaConfortavel: zz, lanterna: S.lantT > 0 ? Math.round(S.lant / S.lantT * 100) : 0, caixa: caixa.chao };
+    const t = { data: '1994-11-14', noite: 1, entrada: jog.entrada, saida: jog.saida, ordem: ordem.slice(), acoes: S.acoes.slice(-4), etapa2: e2 && e2.dados ? e2.dados() : null, zonas: Object.fromEntries(Object.entries(S.zonas).map(([k, v]) => [k, Math.round(v)])), zonaConfortavel: zz, lanterna: S.lantT > 0 ? Math.round(S.lant / S.lantT * 100) : 0, caixa: CAIXAS[0].chao };
     (salvo.turnos || (salvo.turnos = [])).push(t); if (salvo.turnos.length > 12) salvo.turnos.shift(); grava();
     setTimeout(() => {
       const nm = { loja: 'no salão', fundos: 'no corredor dos fundos', estoque: 'no estoque', camara: 'na câmara fria', escritorio: 'no escritório', banheiro: 'no banheiro', fora: 'no pátio das bombas' };
       const li = TAREFAS.map(x => `<li>${feito[x.id] ? '✓' : '✗'}&nbsp; ${x.txt}</li>`).join('');
-      const ac = t.acoes.map(a => `<li>· ${a.txt}</li>`).join('') + (zz ? `<li>· Ficou mais tempo ${nm[zz] || zz}</li>` : '');
-      uiFim.querySelector('.c').innerHTML = `<h2>FIM DO TURNO</h2><div class="d">Segunda, 14 de novembro de 1994 · ${salvo.apelido || ''}</div><div>Entrada ${fmt(jog.entrada)} &nbsp;·&nbsp; Saída ${fmt(jog.saida)}</div><div class="h">TAREFAS</div><ul>${li}</ul><div class="h">O POSTO GUARDOU</div><ul>${ac}</ul><button id="e1-volta">Voltar ao menu</button>`;
+      const ac = t.acoes.map(a => `<li>· ${a.txt}</li>`).join('') + (zz ? `<li>· Ficou mais tempo ${nm[zz] || zz}</li>` : ''); const ex2 = e2 && e2.resumo ? e2.resumo() : '';
+      uiFim.querySelector('.c').innerHTML = `<h2>FIM DO TURNO</h2><div class="d">Segunda, 14 de novembro de 1994 · ${salvo.apelido || ''}</div><div>Entrada ${fmt(jog.entrada)} &nbsp;·&nbsp; Saída ${fmt(jog.saida)}</div><div class="h">TAREFAS</div><ul>${li}</ul>${ex2}<div class="h">O POSTO GUARDOU</div><ul>${ac}</ul><button id="e1-volta">Voltar ao menu</button>`;
       uiFim.classList.add('on'); document.exitPointerLock && document.exitPointerLock();
-      uiFim.querySelector('#e1-volta').onclick = () => { uiFim.classList.remove('on'); reinicia(); o.menu && o.menu() };
+      uiFim.querySelector('#e1-volta').onclick = () => { if (e2) { location.reload(); return } uiFim.classList.remove('on'); reinicia(); o.menu && o.menu() };
     }, 2600);
   }
 
@@ -639,7 +705,7 @@ export async function criaEtapa1(o) {
     for (const k in feito) delete feito[k]; ordem.length = 0; segurando = null; A_.l.w = A_.r.w = 0; A_.dobra = 0; P.crx = 0;
     ocup.folga.fill(0); ocup.servico.fill(0);
     for (const p of PESS) { if (p === jog) { p.onde = 'folga'; p.bolso = 3; p.reg = []; p.entrada = p.saida = null; p.nome = salvo.apelido || '' } else { p.onde = p.onde0 || p.onde; } ocup[p.onde][p.bolso] = p; poseBolso(p.onde, p.bolso, p.ob.M); aplica(p.ob); desenhaCartao(p.tx, p) }
-    posePendurada(prancheta.M); aplica(prancheta); desmarca('caixa'); caixaChao(CX0.x, CX0.y, CX0.yaw, caixa.M); aplica(caixa); caixa.chao = { ...CX0 }; marca(CX0.x, CX0.y, CX0.yaw, CX.w / 2, CX.d / 2, 2, 'caixa'); desenhaFolha();
+    posePendurada(prancheta.M); aplica(prancheta); for (const ob of CAIXAS) desmarca(ob.id); for (const ob of CAIXAS) if (ob.ini.sobre == null) caixaInicial(ob); for (const ob of CAIXAS) if (ob.ini.sobre != null) caixaInicial(ob); for (const ob of CAIXAS) if (ob.chao) marca(ob.chao.x, ob.chao.y, ob.chao.yaw, CX.w / 2, CX.d / 2, 2, ob.id); caixa = CAIXAS[0]; desenhaFolha(); e2 && e2.reinicia();
   }
   // primeira vez que entra no jogo: chega pela porta dos fundos
   function comeca(chegada) {
@@ -659,15 +725,18 @@ export async function criaEtapa1(o) {
       return true;
     }
     if (S.fim) return e.code !== 'Escape';
+    if (e2 && e2.tecla(e)) return true;
+    if ((e.code === 'KeyR') && !e.repeat && S.mao === 'prancheta' && S.lendo > .5 && G2.folha2) { pagina = 1 - pagina; desenhaFolha(); som('e1_papel', eye, -5, .6); return true }
     if (e.code === 'KeyE' && !e.repeat) { usar(); return true }
-    if ((e.code === 'KeyQ') && !e.repeat) { if (S.mao === 'prancheta' && !S.ambas) { S.lendoAlvo = S.lendoAlvo > .5 ? 0 : 1; if (S.lendoAlvo) { som('e1_papel', eye, -6, .6); S.leuPrancheta = true } } else if (S.mao === 'cartao') S.lendoAlvo = S.lendoAlvo > .5 ? 0 : 1; return true }
+    if ((e.code === 'KeyQ') && !e.repeat) { if (S.mao === 'prancheta' && !S.ambas) { S.lendoAlvo = S.lendoAlvo > .5 ? 0 : 1; if (S.lendoAlvo) { som('e1_papel', eye, -6, .6); S.leuPrancheta = true; if (G2.folha2 && !S.dicaVerso) { S.dicaVerso = true; aviso('R vira a folha: a lista de reposição está atrás.', 4) } } } else if (S.mao === 'cartao') S.lendoAlvo = S.lendoAlvo > .5 ? 0 : 1; return true }
     if (e.code === 'KeyF' && S.ambas) { aviso('As duas mãos estão na caixa'); return true }
     if (e.code === 'F2') { e.preventDefault && e.preventDefault(); if (S.comecou && !S.fim) { S.min = Math.min(SEIS, S.min + 60); aviso('[teste] relógio adiantado: ' + fmt(S.min)) } return true }
     return false;
   }
-  function botao(b, down) { if (b === 2) { if (S.mao === 'prancheta' && !S.ambas) { S.lendoAlvo = down ? 1 : 0; if (down) { som('e1_papel', eye, -6, .6); S.leuPrancheta = true } } else if (S.mao === 'cartao' && down) S.lendoAlvo = S.lendoAlvo > .5 ? 0 : 1; return true } return false }
+  function botao(b, down) { if (e2 && e2.botao(b, down)) return true; if (b === 2) { if (S.mao === 'prancheta' && !S.ambas) { S.lendoAlvo = down ? 1 : 0; if (down) { som('e1_papel', eye, -6, .6); S.leuPrancheta = true } } else if (S.mao === 'cartao' && down) S.lendoAlvo = S.lendoAlvo > .5 ? 0 : 1; return true } return false }
   function usar() {
     if (seq || S.trava) return;
+    if (e2 && e2.usar()) return;
     if (S.ambas === 'caixa') { poeCaixa(); return }
     if (alvoAt) { const [k, t, off] = alvoAt.txt(); if (k && !off) alvoAt.usa(); else if (t) aviso(t, 1.8); return }
   }
@@ -696,17 +765,19 @@ export async function criaEtapa1(o) {
       else if (!S.mao) { A_.l.w = 0; A_.r.w = 0 }
       if (S.ambas !== 'caixa') A_.r.w = 0;
     }
+    if (e2) e2.passo(dt, ativo);
     // prancheta debaixo do braco enquanto carrega a caixa
     // (a prancheta debaixo do braco e posta depois do corpo, em depois())
     // mira: o que esta na frente e ao alcance
     alvoAt = null; let best = ALCANCE;
-    if (ativo && !seq && !S.trava && !S.fim) {
+    if (ativo && !seq && !S.trava && !S.fim && !(e2 && e2.semMira)) {
       for (const c of COISAS) { const d = c.dist(); if (d + (c.prio || 0) < best && !bloqueado(d)) { best = d + (c.prio || 0); alvoAt = c } }
     }
     let txt = null;
-    if (S.ambas === 'caixa' && !seq) txt = ['E', 'Pôr a caixa no chão'];
+    if (e2 && e2.txtModo && !seq && (txt = e2.txtModo())) { }
+    else if (S.ambas === 'caixa' && !seq) txt = (G2.txtPoe && G2.txtPoe(caixa)) || ['E', 'Pôr a caixa no chão'];
     else if (alvoAt) txt = alvoAt.txt();
-    if (txt && ativo) mostraAcao(txt[0], txt[1], txt[2]); else mostraAcao(null, null);
+    if (txt && ativo) mostraAcao(txt[0], txt[1], txt[2], txt[3], txt[4]); else mostraAcao(null, null);
     uiMira.classList.toggle('on', !!alvoAt && ativo); uiMira.classList.toggle('perto', !!alvoAt && !(txt && txt[2]));
     for (const ob of todos) { ob.alvoReal = alvoAt && alvoAt.ob === ob ? 1 : 0; ob.real += (ob.alvoReal - ob.real) * dec(10, dt); ob.R.value = ob.real * (.75 + .25 * Math.sin(tt * 4.2)) }
   }
@@ -728,7 +799,7 @@ export async function criaEtapa1(o) {
     eix.geometry.attributes.position.needsUpdate = true; eix.geometry.attributes.color.needsUpdate = true;
   }
   function depois() {
-    eixos();
+    eixos(); e2 && e2.depois();
     if (S.pranchetaBraco) { poseBraco(prancheta.M); aplica(prancheta) }
     if (S.ambas === 'caixa' && S.caixaSegue && her.E.mw.l > .95 && her.E.mw.r > .95) { const Lm = her.maoM('l', new THREE.Matrix4()).multiply(_m2.copy(gUsoE).invert()), Rm = her.maoM('r', new THREE.Matrix4()).multiply(_m2.copy(gUsoD).invert()); mistura(Lm, Rm, .5, caixa.M); aplica(caixa) }
     if (seq) return;
@@ -737,5 +808,11 @@ export async function criaEtapa1(o) {
   }
   function pausa(p) { if (nomeAberto) uiNome.classList.toggle('on', !p); if (p) { mostraAcao(null, null); uiMira.classList.remove('on') } }
   { const sb = document.querySelector('#sub'); if (sb) sb.textContent = 'Noite 1 · Segunda, 14 de novembro de 1994' }
-  return { passo, depois, tecla, botao, comeca, pausa, reinicia, S, get trava() { return S.trava || nomeAberto }, get carrega() { return !!S.ambas }, feito, salvo, cracha, PESS, caixa, prancheta, COISAS, poeCaixa, pegaCaixa, get alvo() { return alvoAt } };
+  // ---------------------------------------------------------------- etapa 2 (faxina e prateleira)
+  const api = { V3, cl, ss, dec, lerp, F, mb, ori, mistura, objeto, addParte, aplica, matE, plano, disco, canvasTex, PAPEL, raioOBB, bloqueado, pega, pinca, alvoMao, A_, eye, vd, fw, rt, UP, corpo, polo, poloD, poloE, contato, rodaSeq,
+    get seq() { return seq }, get alvo() { return alvoAt }, get caixa() { return caixa }, CAIXAS, CX, C2, poeAbas, caixaChao, S, som, aviso, mostraAcao, cumpre, lembra, TAREFAS, feito, desenhaFolha, get pagina() { return pagina }, set pagina(v) { pagina = v },
+    marca, desmarca, livre, livreP, DCX, B2T, fmt, angL, horas, COISAS, G2, GRIP, poseBraco, posePrancheta, gripPrancheta, prancheta, todos, get lanternaAntes() { return lanternaAntes }, set lanternaAntes(v) { lanternaAntes = v }, zonaDe, SEIS, salvo, grava, ladoGondola, uiMira };
+  let e2 = null;
+  try { e2 = await criaEtapa2(o, api) } catch (er) { console.error('etapa2', er && er.stack || er) }
+  return { passo, depois, tecla, botao, comeca, pausa, reinicia, S, get trava() { return S.trava || nomeAberto || !!(e2 && e2.trava) }, get carrega() { return !!S.ambas || !!(e2 && e2.carrega) }, get vel() { return e2 ? e2.vel : 1 }, get semCorrer() { return !!(e2 && e2.semCorrer) }, molhado: () => !!(e2 && e2.molhado()), mouse: (x, y) => !!(e2 && e2.mouse(x, y)), get e2() { return e2 }, feito, salvo, cracha, PESS, caixa, prancheta, COISAS, poeCaixa, pegaCaixa, get alvo() { return alvoAt } };
 }

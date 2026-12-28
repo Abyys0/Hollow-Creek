@@ -39,3 +39,12 @@ Para rodar em outra máquina, troque esses caminhos pelo caminho da sua cópia.
 - [ ] Etapa 2 em diante (ver o PDF)
 
 Arquivos grandes (o pacote da cena, o HTML final, texturas e sons) estão no repositório normal, sem Git LFS; cada um tem menos de 100 MB.
+
+
+## Etapa 2 — Faxina e prateleira
+
+- **Produtos que se movem:** qualquer produto da loja sai da prateleira e volta para o lugar dele. Cai no chão com física (lata rola), dá para chutar sem querer.
+- **Reposição do corredor 3:** a lista está no verso da prancheta (R vira a folha). Cinco caixas do corredor 3 no estoque, mais três de outros corredores. R abre a caixa; segurar E na etiqueta vazia repõe uma atrás da outra. R põe de frente (segurar R passa pela fileira). Prateleira alinhada = bônus no envelope. Uma lata amassada: o jogo guarda o que a pessoa fez com ela.
+- **Carrinho de estoque:** leva até quatro caixas; uma roda torta range.
+- **Limpeza:** esfregão e balde (botão esquerdo esfrega; E no balde molha e torce; a água escurece e, suja, a mancha só espalha; troca no ralo/torneira do banheiro). Chão molhado por 40 s, com pegadas e escorregão se correr. Pano nos vidros das geladeiras e na pia (esfregar com o mouse). Lixo: tampa, saco, caçamba nos fundos, saco novo.
+- Código: `jogo/src/etapa2.js`; modelos: `extras/etapa2.py`; sons: `som/etapa2.py`; cortes no pacote: `cena/cortes2.py`, `cortes3.py`, `cortes4.py`.

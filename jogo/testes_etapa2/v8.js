@@ -1,0 +1,12 @@
+const J=__J,E=J.e1;E.comeca(false);const X=window.__E2;const P=J.P;
+__info.push('ok '+(!!X)+' manchas '+(X&&X.MANCHAS.length)+' sup '+(X&&X.SUP.length)+' rep '+(X&&X.REP.total)+' '+JSON.stringify(X&&X.REP.porTipo));
+P.x=-1.6;P.y=12.0;P.yaw=0;sim(5);
+foto('g_balde',{cam:[-1.6,12.4,1.5],ol:[-1.0,13.35,.4],fov:55});
+foto('g_cafe',{cam:[-10.6,6.6,1.6],ol:[-11.8,7.6,.1],fov:60});
+foto('g_entrada',{cam:[2.6,4.2,1.7],ol:[1.0,1.0,.1],fov:65});
+foto('g_vidro',{cam:[-9.0,13.2,1.6],ol:[-9.0,14.94,1.3],fov:60});
+foto('g_pia',{cam:[6.5,17.3,1.6],ol:[5.6,17.4,.9],fov:62});
+foto('g_carrinho',{cam:[2.6,19.6,1.6],ol:[1.5,20.6,.5],fov:60});
+foto('g_lixeira',{cam:[-11.6,3.4,1.5],ol:[-12.6,2.75,.7],fov:55});
+foto('g_etiquetas',{cam:[-6.2,6.6,1.25],ol:[-5.2,6.6,.9],fov:62});
+foto('g_banheiro',{cam:[8.6,15.6,1.8],ol:[6.8,17.8,.1],fov:70});

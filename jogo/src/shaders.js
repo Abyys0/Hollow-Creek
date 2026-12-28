@@ -65,7 +65,7 @@ vec4 pr(int k){int i=vI*12+k;return texelFetch(uPr,ivec2(i&1023,i>>10),0);}
 vec3 cube(vec3 n,out vec3 dm){vec3 q=n*n;vec3 L=vec3(0.);dm=vec3(0.);for(int a=0;a<3;a++){for(int g=0;g<2;g++){vec4 lo=pr(a*2+g),hi=pr(6+a*2+g);vec4 c=mix(lo*lo,hi*hi,vH);vec3 l=c.rgb*uPs.x+vec3(.8,1.,.8)*c.a*uPs.y*uFi;bool on=(g==0)==(n[a]>=0.);if(on)L+=q[a]*l;dm[a]+=(g==0?1.:-1.)*dot(l,vec3(.3,.6,.1));}}return L;}
 #endif
 uniform sampler2D map,nmap,arm,lmA,lmB,uRef,det,detn,rust;uniform vec4 uDet;uniform samplerCube eA,eB,eC;uniform vec2 uLm;uniform vec3 uPB;/*rough,metal,nscale*/uniform float uGain,uEnv,uRefl,uRough;uniform vec4 uClip;uniform vec2 uRes;uniform float uSimple;uniform float uExtSet;
-uniform vec4 uPlane;
+uniform vec4 uPlane;uniform sampler2D uChao;uniform vec4 uChaoB;
 vec3 pert(vec3 N,vec3 m){vec3 q0=dFdx(vW),q1=dFdy(vW);vec2 s0=dFdx(vU),s1=dFdy(vU);vec3 q1p=cross(q1,N),q0p=cross(N,q0);vec3 T=q1p*s0.x+q0p*s1.x,B=q1p*s0.y+q0p*s1.y;float d=max(dot(T,T),dot(B,B));float s=d==0.?0.:inversesqrt(d);return normalize(T*(m.x*s)+B*(m.y*s)+N*m.z);}
 float nz(vec3 p){return texture(uNoise,p).r;}
 vec3 tri3(sampler2D t,vec3 p,vec3 w){return texture(t,p.yz).rgb*w.x+texture(t,p.xz).rgb*w.y+texture(t,p.xy).rgb*w.z;}
@@ -120,6 +120,13 @@ void main(){
   rough=clamp(rough*.55+gr*.32+.02,.09,1.);
  #endif
 #endif
+#ifdef FLOOR
+ // etapa 2: piso da loja. r = molhado (agua do esfregao), g = pegada molhada, b = pelicula de agua suja, a = limpo (brilho)
+ float chW=0.,chL=0.;{vec2 cu=(b.xy-uChaoB.xy)*uChaoB.zw;if(cu.x>0.&&cu.y>0.&&cu.x<1.&&cu.y<1.&&b.z<.35){vec4 ch=texture(uChao,cu);
+  float lim=ch.a;rough=mix(rough,max(rough*.42-.02,.045),lim);alb*=1.+.08*lim;chL=lim;
+  float gm=ch.b;alb*=mix(vec3(1.),vec3(.74,.65,.52),gm);rough=mix(rough,min(rough+.25,.95),gm);
+  float w=max(ch.r,ch.g*.85);chW=w;alb*=mix(1.,.56,w);rough=mix(rough,.02,w);}}
+#endif
 #ifdef NMAP
  N=pert(N,nt);
 #endif
@@ -136,6 +143,9 @@ void main(){
   alb*=.86+.24*sm;alb=mix(alb,alb*.62,sc*uDet.y*.6);float wr=smoothstep(t,t+.03,x);alb=mix(alb,vec3(.17,.155,.14),wr*.85);rough=clamp(rough+(sm-.5)*.34+wr*.2,.06,1.);
  #endif
   float am=uDet.z*fade*(1.+wr*2.5);nb=normalize(nb+(vec3(0.,nx.x,nx.y)*w.x+vec3(ny.x,0.,ny.y)*w.y+vec3(nzz.x,nzz.y,0.)*w.z)*am);N=normalize(vec3(nb.x,nb.z,-nb.y));if(dot(N,uCam-vW)<0.)N=Ng;}
+#endif
+#ifdef FLOOR
+ N=normalize(mix(N,Ng,chW*.92));
 #endif
 #ifdef PACK
  {float q=nz(vW*vec3(4.1,3.3,4.7)+PKO);alb=mix(alb,vec3(.42,.33,.23),clamp(vEd*1.6,0.,1.)*smoothstep(.50,.66,q)*.75);alb*=.80+.20*q;}
@@ -170,14 +180,14 @@ void main(){
 #ifdef PLANAR
  if(uRefl>.5&&abs(dot(vec4(vW,1.),uPlane))<.03){vec2 s=gl_FragCoord.xy/uRes;vec2 of=N.xz*vec2(.35,.55)*(1.-.6*rough);float dl=length(uCam-vW);float ml=clamp(log2(1.+rough*46.),0.,5.);vec3 r=vec3(0.);float w=0.;float jt=ign(gl_FragCoord.xy)-.5;for(int i=-2;i<=2;i++){float k=exp(-float(i*i)*.35);vec2 u=s+of*.35+vec2(jt*rough*.03,(float(i)+jt)*rough*.05);r+=k*min(textureLod(uRef,clamp(u,.002,.998),ml).rgb,vec3(14.));w+=k;}spec=r/w;
   #ifdef FLOOR
-  F=F0*2.6+(1.-rough)*pow(1.-nv,3.5)*.95;
+  F=F0*2.6+(1.-rough)*pow(1.-nv,3.5)*.95+vec3(chW*(.10+.55*pow(1.-nv,2.))+chL*.05);
   #endif
  }
 #endif
  vec3 c=dif+spec*F;
  {vec3 H=normalize(D.xyz+V);float nl=max(dot(N,D.xyz),0.),nh=clamp(dot(N,H),0.,1.),rg=rough,a=0.;
   #ifdef FLOOR
-  rg=max(rough,.55);
+  rg=max(rough,mix(.55,.07,chW));
   #endif
   a=max(rg*rg,.012);vec3 Fh=F0+(1.-F0)*pow(1.-clamp(dot(V,H),0.,1.),5.);
   #ifdef FOIL
@@ -276,6 +286,9 @@ uniform sampler2D map,nmap,det,detn;
 #ifdef REALCE
 uniform float uRealce;
 #endif
+#ifdef TINGE
+uniform vec4 uTinge;
+#endif
 uniform samplerCube eA,eB,eP;uniform vec4 uMt;uniform vec3 uEm;uniform float uPk,uEnv,uSimple,uSeta;uniform vec4 uClip;
 #ifdef HEROI
 uniform vec4 uRic;uniform vec2 uTil;
@@ -297,6 +310,9 @@ void main(){if(dot(vec4(vW,1.),uClip)<0.)discard;
  if(tx.a<RECORTE)discard;
  #endif
  alb*=tx.rgb;
+#endif
+#ifdef TINGE
+ alb=mix(alb,alb*uTinge.rgb,uTinge.a);
 #endif
 #ifdef LATA
  {vec3 p=vO;float A_=smoothstep(.7105,.7115,p.z)*smoothstep(.9015,.9005,p.z)+step(1.700,p.z);

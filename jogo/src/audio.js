@@ -61,7 +61,7 @@ export function makeAudio(bank={},ctx){
   car.bomba=laco('car_bomba',[7.7,1.2,11.3],{g:-60,ref:1.4,roll:1.5,rev:.25});car.fluxo=laco('car_fluxo',[8.75,1,9.95],{g:-60,ref:1,roll:1.6,rev:.2})}
  // ---------------------------------------------------------------- passos do jogador
  let pe=0,ultP=0;const SUP={loja:'pe_piso',banheiro:'pe_azul',corredor:'pe_conc',camara:'pe_conc',estoque:'pe_conc',escritorio:'pe_tapete'};
- S.step=(k,run)=>{if(!pronto)return;const x=ouv.x,y=ouv.y;let s;if(zona!=='fora')s=SUP[zona];else s=(Math.abs(x)>24||y>28.5||y<-27)?'pe_mata':'pe_asf';const t=now();if(t-ultP<.12)return;ultP=t;pe++;
+ S.step=(k,run)=>{if(!pronto)return;const x=ouv.x,y=ouv.y;let s;if(zona!=='fora')s=SUP[zona];else s=(Math.abs(x)>24||y>28.5||y<-27)?'pe_mata':'pe_asf';if(k==='molhado'&&varia('pe_molhado').length)s='pe_molhado';const t=now();if(t-ultP<.12)return;ultP=t;pe++;
   const g=(run?-11:-15)+(R()-.5)*2.5,rv=zona==='banheiro'?.55:zona==='fora'?.18:.3;toca(umDe(s),{g,taxa:.95+R()*.1,rev:rv});
   if(s==='pe_piso'&&R()<(run?.12:.05))toca(umDe('pe_range'),{g:-22+R()*4,taxa:.9+R()*.25,rev:.4,atraso:.02});
   if(run||R()<.25)toca(umDe('pe_roupa'),{g:run?-22:-28,taxa:.9+R()*.2,rev:.05})};
@@ -105,6 +105,6 @@ export function makeAudio(bank={},ctx){
  S.radio=()=>{};
  S.vol=v=>master.gain.setTargetAtTime(v,now(),.35);
  S.click=()=>toc(0,'ui_clique',{g:-8,rev:0});
- S.som=(n,p,o={})=>toc(0,n,{p,g:o.g||0,ref:o.ref||1.2,roll:1.2,rev:.28});
+ S.som=(n,p,o={})=>toc(0,n,{p,g:o.g||0,ref:o.ref||1.2,roll:1.2,rev:o.rev??.28,taxa:o.taxa||1,atraso:o.atraso||0});
  S.pronto=()=>pronto;S.forca=f=>{const r0=Math.random;let i=0;Math.random=()=>i++===0?f:r0();};S.Z=Z;S.lim=sc;S.zona=()=>zona;
  return S}
