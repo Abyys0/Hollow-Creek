@@ -1,0 +1,1 @@
+cd /home/claude/heroi && python3 malhas.py >/dev/null && python3 tex.py >/dev/null && python3 cabelo.py >/dev/null && python3 ciclos.py >/dev/null && python3 ao.py | tail -1 && cd /home/claude/cena && python3 junta.py && cd /home/claude/posto && bash build.sh

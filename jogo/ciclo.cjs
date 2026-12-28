@@ -1,0 +1,13 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({executablePath:'/opt/pw-browsers/chromium-1243/chrome-linux64/chrome',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox','--autoplay-policy=no-user-gesture-required']});const p=await b.newPage({viewport:{width:480,height:300}});const log=[];p.on('pageerror',e=>log.push('ERR '+e.message));p.on('console',m=>{if(m.type()==='error')log.push(m.text().slice(0,300))});
+await p.goto('file:///mnt/user-data/outputs/Posto 24h/Posto 24h.html#teste');await p.waitForFunction(()=>document.body.classList.contains('pronto')&&window.__J,null,{timeout:200000});
+console.log(JSON.stringify(await p.evaluate(()=>{const J=__J,c=J.cli,R={};const ev=[];const som={cliente:()=>{},fx:(n,q)=>{if(n!=='passo')ev.push([+(c.st.t-c.TS).toFixed(2),n])},buzina:()=>ev.push([+(c.st.t-c.TS).toFixed(2),'BUZINA'])};
+ const jog={x:0,y:-4,z:0};let t=0,on=false;const inicio=[],fim=[];let nan=0,maxv=0;const dt=1/60;
+ while(t<330){c.passo(dt,jog,true,som);t+=dt;if(c.st.on!==on){on=c.st.on;(on?inicio:fim).push(+t.toFixed(2))}if(on&&!isFinite(c.homem.children[0].material.uniforms.uB.value[20].w))nan++}
+ R.inicio=inicio;R.fim=fim;R.nan=nan;R.eventos=ev.slice(0,44);
+ // jogador parado no caminho
+ c.st.t=0;c.st.on=false;ev.length=0;const j2={x:16.75,y:-15,z:0};let par=0,min=99;for(let i=0;i<60*40;i++){c.passo(dt,j2,true,som);const cx=c.c[27],cy=c.c[28];min=Math.min(min,Math.hypot(cx-j2.x,cy-j2.y));if(c.st.taxa<.02)par+=dt}R.parado_s=+par.toFixed(1);R.dist_min=+min.toFixed(2);R.buz=ev.filter(e=>e[1]==='BUZINA').length;R.t_preso=+(c.st.t-c.TS).toFixed(2);j2.x=0;for(let i=0;i<60*6;i++)c.passo(dt,j2,true,som);R.depois=+(c.st.t-c.TS).toFixed(2);
+ // na estrada, de frente
+ c.st.t=0;c.st.on=false;const j3={x:30,y:-27.3,z:0};min=99;for(let i=0;i<60*20;i++){c.passo(dt,j3,true,som);const h=c.c[26],l=Math.cos(h)*(j3.x-c.c[27])+Math.sin(h)*(j3.y-c.c[28]);min=Math.min(min,l)}R.estrada_folga_frente=+(min-2.36).toFixed(2);
+ // unidades de textura
+ const g=J.R.getContext();let mx=0,q='';for(const pr of J.R.info.programs){const P=pr.program,n=g.getProgramParameter(P,g.ACTIVE_UNIFORMS);let k=0;for(let i=0;i<n;i++){const u=g.getActiveUniform(P,i);if([g.SAMPLER_2D,g.SAMPLER_3D,g.SAMPLER_CUBE,g.SAMPLER_2D_SHADOW].includes(u.type))k++}if(k>mx){mx=k;q=pr.cacheKey.slice(0,0)+Array.from({length:n},(_,i)=>g.getActiveUniform(P,i)).filter(u=>[g.SAMPLER_2D,g.SAMPLER_3D,g.SAMPLER_CUBE].includes(u.type)).map(u=>u.name).join(',')}}R.maxTex=mx;R.quais=q;R.lim=g.getParameter(g.MAX_TEXTURE_IMAGE_UNITS);R.tri=J.ntri|0;return R})));
+console.log(log.join('\n')||'sem erros');await b.close()})();

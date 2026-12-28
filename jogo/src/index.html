@@ -1,0 +1,196 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hollow Creek 24h</title><style>
+/*FONTES*/
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#050607;color:#d9d6c8;font:16px/1.45 Oswald,Arial Narrow,sans-serif;overflow:hidden}#c{position:fixed;inset:0;width:100vw;height:100vh;display:block;opacity:0;transition:opacity 1.6s}.pronto #c{opacity:1}.jogo #c{cursor:none}
+#menu{position:fixed;inset:0;display:flex;flex-direction:column;padding:clamp(20px,5vw,64px);background:linear-gradient(90deg,rgba(4,5,6,.90) 0,rgba(4,5,6,.62) 38%,rgba(4,5,6,0) 74%);transition:opacity .35s,visibility .35s;overflow:auto}#menu.fora{opacity:0;visibility:hidden}
+#menu>div{max-width:520px;margin-top:auto}h1{font:400 clamp(44px,7vw,84px)/.92 "Alfa Slab One",serif;margin:0 0 6px;color:#f3e8cd;text-shadow:0 0 34px rgba(255,70,40,.40)}h1 s{text-decoration:none;color:#4a423c;text-shadow:none}#sub{margin:0 0 22px;color:#a9a596;font-size:18px}
+#carga{width:min(360px,80vw)}#bar{height:3px;background:#2a2a28}#bar i{display:block;height:3px;width:0;background:#e2432f;transition:width .2s}#lt{margin:8px 0 0;color:#a9a596}.pronto #carga{display:none}#pn{display:none}.pronto #pn{display:block}
+button,select{font:inherit;color:inherit;background:rgba(20,21,21,.82);border:1px solid #45433c;padding:7px 13px;border-radius:2px;cursor:pointer}button:hover,button:focus-visible,select:focus-visible{border-color:#e9d9ae;color:#fff;outline:none}#ir{background:#a81f18;border-color:#d1402f;color:#fff2d8;font-size:22px;padding:10px 30px;margin-bottom:20px}#ir:hover,#ir:focus-visible{background:#c52a20}
+#lugares{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 20px}h2{font:400 15px/1.2 Oswald;color:#a9a596;margin:0}.op{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;align-items:center;max-width:380px;margin-bottom:18px}.op input{width:100%;accent-color:#d1402f}#tec{color:#a9a596;margin:0}#tec b{color:#f3e8cd;font-weight:400}
+#dica{position:fixed;left:0;right:0;bottom:34px;text-align:center;opacity:0;transition:opacity 1.2s;pointer-events:none;text-shadow:0 1px 6px #000}#dica.on{opacity:.85}#fps{position:fixed;right:14px;top:10px;font-size:13px;color:#8d897b;opacity:0}#menu:not(.fora)~#fps{opacity:1}
+@media (max-height:720px){h1{font-size:44px}#sub{margin-bottom:12px}#ir{margin-bottom:12px}#lugares{margin-bottom:12px}}
+</style></head><body class="opening"><canvas id="c"></canvas><div id="menu"><div><h1>H<s>O</s>LLOW CR<s>E</s>EK</h1><p id="sub">Posto 24 horas. Cenário 1.5, só o ambiente.</p><div id="carga"><div id="bar"><i></i></div><p id="lt">Abrindo</p></div>
+<div id="pn"><button id="ir">Entrar</button><h2>Ir direto para</h2><div id="lugares"></div><div class="op"><label for="qua">Qualidade</label><select id="qua"><option value="auto">Automática</option><option value="alta">Alta</option><option value="media">Média</option><option value="baixa">Baixa</option></select><label for="bri">Brilho</label><input id="bri" type="range" min="60" max="190" value="100"><label for="sen">Mouse</label><input id="sen" type="range" min="30" max="250" value="100"><label for="som">Som</label><input id="som" type="range" min="0" max="100" value="80"></div><p id="tec"><b>WASD</b> andar, <b>mouse</b> olhar, <b>Shift</b> correr, <b>F</b> lanterna, <b>M</b> som, <b>Esc</b> menu</p></div></div></div>
+<div id="dica">WASD para andar &nbsp; F lanterna &nbsp; Esc menu</div><div id="fps"></div>
+<style id="ctk-opening-style">
+body.opening #menu,body.opening #fps,body.opening #dica{visibility:hidden!important;opacity:0!important;pointer-events:none}
+body.opening #c{transition:opacity .85s}
+#ctk-opening{position:fixed;inset:0;z-index:8;isolation:isolate;overflow:hidden;user-select:none;cursor:default;color:#fff3d8;background:radial-gradient(ellipse at 50% 51%,transparent 15%,#07060533 57%,#020404c9 100%),linear-gradient(#010408ab,#0606052e 58%,#0103046e);font-family:Arial,sans-serif;text-align:center}
+#ctk-opening::before,#ctk-opening::after{content:'';position:absolute;left:0;right:0;height:clamp(4vh,calc(50vh - 21vw),12vh);background:#040405}
+#ctk-opening::before{top:0}#ctk-opening::after{bottom:0}
+#ctk-opening #carga{position:absolute;left:50%;top:77%;transform:translateX(-50%);width:min(34vw,240px);font:11px Oswald,sans-serif;letter-spacing:.18em;text-transform:uppercase}
+#ctk-opening #bar{height:1px}
+#ctk-opening #bar i{background:#f1c6a2;box-shadow:0 0 10px #ff5218}
+#ctk-credit,#ctk-name{position:absolute;top:32%;left:0;width:100%;opacity:0;will-change:transform,opacity;text-shadow:0 2px 16px #000,0 0 50px #140e08;white-space:nowrap}
+#ctk-credit{font:500 min(4.4vw,6.8vh)/1.2 Arial,sans-serif;letter-spacing:.28em;padding-left:.28em}
+#ctk-credit strong{font-weight:900;letter-spacing:.12em;margin-right:.32em}
+#ctk-credit small,#ctk-night{display:flex;align-items:center;justify-content:center;gap:1.4em;font:400 min(1.55vw,2.4vh)/1.3 Oswald,sans-serif;letter-spacing:.52em;margin-top:1.15em;color:#edcfaf}
+#ctk-credit small:before,#ctk-credit small:after,#ctk-night:before,#ctk-night:after{content:'';height:1px;width:5em;background:linear-gradient(90deg,transparent,currentColor)}
+#ctk-credit small:after,#ctk-night:after{transform:rotate(180deg)}
+#ctk-name{font:400 min(7.65vw,12.5vh)/1.06 "Alfa Slab One",Georgia,serif;letter-spacing:.015em}
+#ctk-night{color:#ff8261;margin-top:.6em;font:500 min(3.4vw,5.3vh)/1 Oswald,sans-serif;letter-spacing:.24em;gap:.75em;text-shadow:0 0 4px #ff3720,0 0 18px #f5240a,0 2px 9px #270200}
+#ctk-night:before,#ctk-night:after{width:3.8em;filter:drop-shadow(0 0 3px #ff3212)}
+#ctk-night span{padding-left:.24em}
+@media(prefers-reduced-motion:reduce){#ctk-opening,#ctk-name,#ctk-credit{will-change:opacity}}
+</style>
+<div id="ctk-opening" aria-label="Abertura de Hollow Creek 24h">
+<div id="ctk-credit"><strong>CTK</strong>STUDIOS<small>APRESENTA</small></div>
+<div id="ctk-name">HOLLOW CREEK<div id="ctk-night"><span>24H</span></div></div>
+</div>
+<style>
+#ctk-listen{position:fixed;z-index:10;right:clamp(14px,3vw,52px);bottom:3.5vh;color:#eedec4;font:14px Oswald,sans-serif;letter-spacing:.1em;background:#090a0acc;border-color:#eedec457;padding:.5em 1.05em;display:flex;align-items:center;gap:.72em}
+#ctk-listen[hidden],.jogo #ctk-listen{display:none}
+#ctk-listen:hover,#ctk-listen:focus-visible{border-color:#ffd4a0}
+#ctk-listen svg{color:#ff8b64}
+@media(max-width:720px){body:not(.opening) #ctk-listen{top:12px;bottom:auto}}
+</style>
+<button hidden type="button" id="ctk-listen"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2 8v4m4-8v12m4-15v18m4-14v10m4-7v4"/></svg>Ativar som</button>
+<script>
+/* Hollow Creek — trilha original da abertura e do menu */
+(()=>{
+ const body=document.body,btn=document.querySelector('#ctk-listen'),volume=document.querySelector('#som');
+ const AC=window.AudioContext||window.webkitAudioContext;
+ if(!AC||location.hash.includes('teste'))return;
+ let ctx,score,stopTimer,phase='loading',hit=false;
+ function build(c){
+  const gain=(v,to)=>{const n=c.createGain();n.gain.value=v;n.connect(to);return n};
+  const pan=(p,to)=>{const n=c.createStereoPanner();n.pan.value=p;n.connect(to);return n};
+  const filter=(type,hz,q,to)=>{const n=c.createBiquadFilter();n.type=type;n.frequency.value=hz;n.Q.value=q;n.connect(to);return n};
+  const osc=(hz,to,type='sine')=>{const n=c.createOscillator();n.type=type;n.frequency.value=hz;n.connect(to);n.start();return n};
+  const sway=(param,hz,depth)=>osc(hz,gain(depth,param));
+  const out=gain(0,c.destination),mix=filter('highpass',35,.65,out);
+  const echo=c.createDelay(1);echo.delayTime.value=.467;
+  echo.connect(filter('lowpass',1850,.5,gain(.39,echo)));echo.connect(gain(.48,mix));
+  const room=gain(1,mix);room.connect(echo);
+  // A low A pedal with a slow, slightly detuned fifth.
+  for(const [hz,v,p,rate] of [[55,.058,0,.054],[82.48,.032,-.21,.083],[110.3,.017,.32,.119],[164.3,.012,-.39,.046],[220,.006,.58,.097]]){
+   const level=gain(v,pan(p,mix)),tone=osc(hz,level);
+   sway(level.gain,rate,v*.48);sway(tone.detune,rate*.65,4.5);
+  }
+  // Filtered noise currents, with independent timing on each side.
+  const noise=c.createBuffer(1,Math.floor(c.sampleRate*6.37),c.sampleRate);
+  const samples=noise.getChannelData(0);
+  for(let i=0;i<samples.length;i++)samples[i]=2*Math.random()-1;
+  function air(dest,offset){
+   const n=c.createBufferSource();n.buffer=noise;n.loop=true;n.connect(dest);n.start(0,offset);return n
+  }
+  for(const side of [-1,1]){
+   const wind=gain(.29,pan(side*.63,mix)),band=filter('bandpass',380,1.9,wind);
+   air(filter('lowpass',1040,.65,band),side+2);
+   sway(band.frequency,side<0 ? .043:.066,205);
+   sway(wind.gain,side<0 ? .091:.056,.165)
+  }
+  const staticLevel=gain(.017,pan(.66,room));
+  air(filter('bandpass',2350,2.5,staticLevel),4.6);
+  sway(staticLevel.gain,.133,.015);
+  // A barely audible station drifting in and out of tune.
+  const radio=gain(.0027,pan(-.38,room));sway(radio.gain,.071,.00265);
+  for(const f of [659.25,698.46,988.1]){
+   const level=gain(.49,radio),note=osc(f,level,'triangle');
+   sway(level.gain,.031+(f%11)*.007,.46);sway(note.detune,.32+f*.0003,8)
+  }
+  // Long bowed notes grow out of the wind at different intervals.
+  for(const [freq,cycle,side] of [[220.2,19,-.39],[233.08,31,.32],[329.63,27,.6],[293.66,41,-.5]]){
+   const level=gain(.007,pan(side,room)),o=osc(freq,level,'triangle');
+   sway(level.gain,1/cycle,.0069);sway(o.detune,.12+side*.06,7)
+  }
+  function strike(){
+   const t=c.currentTime;
+   for(const [hz,end,peak,len] of [[108,46,.16,2.7],[178,76,.048,1.7],[441,437,.016,3.6],[623,615,.008,2.9]]){
+    const a=gain(0,room),o=osc(hz,a);
+    o.frequency.setValueAtTime(hz,t);o.frequency.exponentialRampToValueAtTime(end,t+.41);
+    a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(peak,t+.032);
+    a.gain.exponentialRampToValueAtTime(.00001,t+len);o.stop(t+len+.02)
+   }
+   const r=gain(0,room),s=air(filter('lowpass',650,.6,r),.8);
+   r.gain.setValueAtTime(0,t);r.gain.linearRampToValueAtTime(.72,t+.04);
+   r.gain.exponentialRampToValueAtTime(.00001,t+1.25);s.stop(t+1.3)
+  }
+  return {strike,fade(v,sec){const t=c.currentTime,a=out.gain;
+   a.cancelScheduledValues(t);a.setTargetAtTime(v,t,sec)}}
+ }
+ function playing(){return body.classList.contains('jogo')}
+ function sync(){
+  if(!ctx)return;
+  clearTimeout(stopTimer);
+  const quiet=document.hidden||playing()||!Number(volume.value);
+  const target=phase==='loading'?0:phase==='intro' ? .87:phase==='title'?1:.53;
+  btn.hidden=quiet||ctx.state==='running'||ctx.state==='closed';
+  score.fade(quiet?0:target*Number(volume.value)/100,document.hidden||!Number(volume.value) ? .018:playing() ? .16:phase==='intro' ? .8:.33);
+  if(quiet){
+   stopTimer=setTimeout(()=>{if(ctx.state==='running'&&(playing()||document.hidden||!Number(volume.value)))ctx.suspend().catch(()=>{})},document.hidden?120:1050)
+  }else if(ctx.state==='suspended'&&ctx.currentTime>0)ctx.resume().catch(()=>{})
+ }
+ function unlock(){
+  if(!ctx||playing()||document.hidden)return;
+  if(ctx.state!=='running')ctx.resume().then(sync).catch(()=>{btn.hidden=false})
+ }
+ try{
+  ctx=new AC();score=build(ctx);ctx.addEventListener('statechange',sync)
+ }catch(e){if(ctx)ctx.close().catch(()=>{});return}
+ btn.addEventListener('click',unlock);
+ window.addEventListener('pointerdown',unlock,true);
+ window.addEventListener('keydown',unlock,true);
+ volume.addEventListener('input',sync);
+ document.addEventListener('visibilitychange',sync);
+ new MutationObserver(sync).observe(body,{attributes:true,attributeFilter:['class']});
+ document.addEventListener('ctk-phase',e=>{
+  phase=e.detail;sync();
+  if(phase==='title'&&!hit){
+   hit=true;if(ctx.state==='running'&&!document.hidden&&Number(volume.value)>0)score.strike()
+  }
+ });
+ sync();
+})();
+</script>
+<script>
+(()=>{
+ const body=document.body,menu=document.getElementById('menu'),intro=document.getElementById('ctk-opening');
+ const credit=document.getElementById('ctk-credit'),name=document.getElementById('ctk-name'),neon=document.getElementById('ctk-night');
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const loading=document.getElementById('carga');
+ intro.append(loading);menu.inert=true;
+ let finished=false,skip=false,start=0,last=0,t=0,announced=false;
+ const cue=detail=>document.dispatchEvent(new CustomEvent('ctk-phase',{detail}));
+ const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
+ function finish(){
+  if(finished)return;finished=true;
+  const j=window.__J;if(j){const m=j.M.places[0];j.look(m.p,m.l)}
+  window.removeEventListener('keydown',onKey,true);
+  document.removeEventListener('visibilitychange',reset);
+  menu.inert=false;body.classList.remove('opening');intro.remove();cue('menu');
+ }
+ function reset(){last=0}
+ function onKey(e){
+  if(e.target.id==='ctk-listen'&&e.code!=='Escape')return;
+  if(!['Escape','Space','Enter'].includes(e.code))return;
+  e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)skip=true;
+ }
+ window.addEventListener('keydown',onKey,true);
+ intro.addEventListener('click',()=>skip=true);
+ document.addEventListener('visibilitychange',reset);
+ function tick(now){
+  if(finished)return;
+  const j=window.__J;
+  if(!j||document.hidden){last=0;requestAnimationFrame(tick);return}
+  if(skip||location.hash.includes('teste')){finish();return}
+  if(!start){start=now;last=now;cue('intro')}
+  t+=last?Math.min(.15,(now-last)/1000):0;last=now;
+  const end=reduced?5.3:8.6, time=t*8.6/end;
+  if(t>=end){finish();return}
+  if(!announced&&time>=4.05){announced=true;cue('title')}
+  if(!reduced){
+   const m=j.M.places[0],u=1-ease((time+.65)/9.25);
+   j.look([m.p[0]+2.45*u,m.p[1]-1.05*u],m.l)
+  }
+  credit.style.opacity=ease((time-.55)/1.05)*(1-ease((time-2.8)/.85));
+  credit.style.transform='translateY(-50%) scale('+(reduced?1:.95+.018*time)+')';
+  name.style.opacity=ease((time-3.85)/1.05)*(1-ease((time-7.05)/.94));
+  name.style.transform='translateY(-50%) scale('+(reduced?1:.965+.013*(time-3.85))+')';
+  neon.style.opacity=ease((time-4.45)/.55)*(!reduced&&time>4.82&&time<4.90 ? .36 : 1);
+  intro.style.opacity=1-ease((time-7.6)/1);
+  requestAnimationFrame(tick)
+ }
+ requestAnimationFrame(tick)
+})();
+</script>
+<script type="text/plain" id="dados">/*DADOS*/</script><script>/*JOGO*/</script></body></html>

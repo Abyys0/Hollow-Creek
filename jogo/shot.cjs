@@ -1,0 +1,9 @@
+const {chromium}=require('playwright');const fs=require('fs');
+(async()=>{const V=JSON.parse(fs.readFileSync(process.argv[2]));const [w,h]=(process.argv[3]||'960x540').split('x').map(Number);const out=process.argv[4]||'/home/claude/shots';fs.mkdirSync(out,{recursive:true});
+const b=await chromium.launch({executablePath:'/opt/pw-browsers/chromium-1243/chrome-linux64/chrome',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox']});
+const p=await b.newPage({viewport:{width:w,height:h}});const log=[];p.on('console',m=>log.push(m.type()+': '+m.text().replace(/\s+/g,' ').slice(0,1500)));p.on('pageerror',e=>log.push('ERR '+e.message));
+const t=Date.now();await p.goto('file:///mnt/user-data/outputs/Posto 24h/Posto 24h.html#teste');
+try{await p.waitForFunction(()=>document.body.classList.contains('pronto')&&window.__J,null,{timeout:280000})}catch(e){log.push('TIMEOUT '+await p.textContent('#lt'))}
+console.log('carregou',(Date.now()-t)/1000);
+if(await p.evaluate(()=>!!window.__J)){for(const v of V){const t1=Date.now();const d=await p.evaluate(async v=>{const J=__J;if(v.ct!==undefined)J.cli.vai(J.cli.TS+v.ct);J.look(v.p,v.l);if(v.z)J.P.z=v.z;J.G.uT.value=v.t||12;J.camera(.5);J.camera(5);J.G.uFlashD.value.normalize();J.set({flash:v.f||0,exp:v.e||(J.inside(v.p[0],v.p[1])?((v.p[1]>20||(v.p[0]>3.1&&v.p[1]>15.1))?2.15:1.9):1.6)});if(v.fl!==undefined){J.G.uFe.value=J.G.uFi.value=v.fl}for(let i=0;i<40;i++)J.doorStep(.05);J.scene.updateMatrixWorld(true);const n=v.n||5;for(let i=0;i<n;i++)J.render();return document.querySelector('#c').toDataURL('image/jpeg',.92)},v);fs.writeFileSync(`${out}/${v.name}.jpg`,Buffer.from(d.split(',')[1],'base64'));console.log(v.name,(Date.now()-t1)/1000)}}
+console.log([...new Set(log)].slice(0,14).join('\n'));await b.close()})();

@@ -1,0 +1,1 @@
+D="/mnt/user-data/outputs/Posto 24h/trabalho"; mkdir -p "$D"; cp /home/claude/cena/*.py /home/claude/cena/ursos.json "$D/"; for f in prod signs decal mech q; do cp /home/claude/art/$f.png /home/claude/art/$f.json "$D/"; done; cp /home/claude/art/{ceiling,ceiln,peg,pegn,perf,perfn,det,detn}.png "$D/"; ls "$D"
