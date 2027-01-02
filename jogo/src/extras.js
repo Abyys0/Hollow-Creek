@@ -31,7 +31,7 @@ export async function criaExtras({ H, blob, gun, TX, G, zones, mk, NILC, doors }
   }
   // etapa 1: relogio de ponto e porta-cartoes ficam no mundo; prancheta, caixa e ponteiros sao objetos que se movem
   const OBJ = {};
-  for (const e of [...(H.etapa1 ? H.etapa1.m : []), ...(H.etapa2 ? H.etapa2.m : [])]) {
+  for (const e of [...(H.etapa1 ? H.etapa1.m : []), ...(H.etapa2 ? H.etapa2.m : []), ...(H.etapa3 ? H.etapa3.m : [])]) {
     const g = await geo(e); tri += e.ni / 3;
     if (e.g === 'int') { const m = new THREE.Mesh(g, mat(e.m)); m.matrixAutoUpdate = false; m.matrix.copy(B2T); zones.int.add(m) }
     else if (e.g.startsWith('obj:')) (OBJ[e.g.slice(4)] || (OBJ[e.g.slice(4)] = [])).push({ g, m: e.m });

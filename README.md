@@ -48,3 +48,25 @@ Arquivos grandes (o pacote da cena, o HTML final, texturas e sons) estão no rep
 - **Carrinho de estoque:** leva até quatro caixas; uma roda torta range.
 - **Limpeza:** esfregão e balde (botão esquerdo esfrega; E no balde molha e torce; a água escurece e, suja, a mancha só espalha; troca no ralo/torneira do banheiro). Chão molhado por 40 s, com pegadas e escorregão se correr. Pano nos vidros das geladeiras e na pia (esfregar com o mouse). Lixo: tampa, saco, caçamba nos fundos, saco novo.
 - Código: `jogo/src/etapa2.js`; modelos: `extras/etapa2.py`; sons: `som/etapa2.py`; cortes no pacote: `cena/cortes2.py`, `cortes3.py`, `cortes4.py`.
+
+## Etapa 3 — Ray entra na loja (andar, escolher, pagar; caixa com troco)
+
+Critério do PDF: *uma venda completa funciona dez vezes seguidas sem travar* — testado duas vezes seguidas com 10 vendas (`jogo/testes_etapa3/t5.js`), incluindo troco a menos (reclamação) e troco a mais (desconto no salário).
+
+**O que entrou**
+- Ray sai da animação gravada depois de fechar o tanque, atravessa o pátio desviando da picape, entra pela porta automática (a porta abre para ele e o sino toca), pega o café NITE SHIFT no corredor 2 e, quase sempre, um salgadinho, e põe tudo no balcão. Depois volta para a caminhonete e a animação gravada continua (a troca é misturada em meio segundo).
+- Corpo do Ray fora da gravação: ciclos próprios de parado e andando (`npc/ciclos_ray.py`), tronco que dobra, cabeça que olha, mãos em IK segurando os produtos, a carteira, as notas, a sacola.
+- Caminhos: grade de 10 cm do mapa de colisão com folga do corpo, A* e corte de cantos; desvia do jogador ("Com licença"); espera a porta abrir.
+- Caixa: leitor de balcão (um bipe por produto), console das bombas (bomba 3 com o valor da bomba), TOTAL, dinheiro na mão, tecla de dinheiro (a gaveta abre com o sino e o recibo imprime), guardar notas/moedas na gaveta, tirar o troco (E pega, R devolve), dar o troco na mão dele, destacar o recibo, sacola (pegar na pilha, abrir, encher, entregar no balcão).
+- A gaveta virou objeto que se move (`cena/cortes5.py`), com bandeja nova (4 casas de nota com presilha e 5 conchas de moeda). O trilho prende no último centímetro: precisa empurrar duas vezes.
+- Visores verdes do operador e do cliente; recibo com os itens, imposto de 6% só na mercadoria, dinheiro e troco.
+- Tarefa nova na prancheta: "Atender o cliente no caixa". O cliente só chega depois do ponto batido.
+- Sons novos `e3_*` (`som/etapa3.py`).
+
+## Lista de ideias (fora da etapa 3, para as próximas)
+- Recibo com uma linha a mais; nota com data no futuro; gaveta barulhenta depois das 3h (partes de terror do caixa).
+- Café das urnas servido pelo funcionário ("Café e comida — pedidos nas máquinas que já existem").
+- Reposição do café no corredor 2 quando acabar (hoje o Ray leva só salgadinho quando o café some da prateleira).
+- Cofre/troco extra quando a gaveta fica sem notas pequenas.
+- Maço de cigarro pedido no balcão (buscar no expositor atrás do caixa).
+- Meio sanduíche para a Mary Ann na geladeira (noite 1, "Um serviço bem-feito").

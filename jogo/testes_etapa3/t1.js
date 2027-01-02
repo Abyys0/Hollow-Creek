@@ -1,0 +1,13 @@
+const J=__J;J.e1.comeca(false);J.e1.feito.ponto=1;J.P.x=7.8;J.P.y=4.5;J.P.yaw=Math.PI/2;
+const cli=J.cli;const s2=n=>{for(let i=0;i<n;i++){cli.passo(1/30,J.P,true,null);sim(1)}};
+s2(20);cli.vai(cli.TS+46.5);s2(30);
+const E=window.__E3;console.log('A on='+cli.LJ.on+' ray='+E.RAY.x.toFixed(2)+','+E.RAY.y.toFixed(2)+' yaw='+E.RAY.yaw.toFixed(2));
+foto('r0',{cam:[10,-8,1.8],ol:[8.5,-10.5,1],fov:50});
+s2(60);console.log('B '+E.RAY.x.toFixed(2)+','+E.RAY.y.toFixed(2)+' v='+E.RAY.v.toFixed(2));
+foto('r1',{cam:[10,-6,1.8],ol:[E.RAY.x,E.RAY.y,1],fov:50});
+s2(300);console.log('C '+E.RAY.x.toFixed(2)+','+E.RAY.y.toFixed(2)+' v='+E.RAY.v.toFixed(2));
+foto('r2',{cam:[E.RAY.x+2,E.RAY.y-2,1.8],ol:[E.RAY.x,E.RAY.y,1],fov:50});
+s2(600);console.log('D '+E.RAY.x.toFixed(2)+','+E.RAY.y.toFixed(2)+' v='+E.RAY.v.toFixed(2)+' seg='+!!E.SEG.r+!!E.SEG.l);
+foto('r3',{cam:[E.RAY.x+1.6,E.RAY.y-1.6,1.7],ol:[E.RAY.x,E.RAY.y,1],fov:50});
+s2(600);console.log('E '+E.RAY.x.toFixed(2)+','+E.RAY.y.toFixed(2)+' v='+E.RAY.v.toFixed(2)+' venda='+E.V.on+' itens='+E.V.itens.length);
+foto('r4',{cam:[7.7,4.6,1.75],ol:[6.4,4.2,1.2],fov:60});

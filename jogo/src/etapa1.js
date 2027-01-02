@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import * as SH from './shaders.js';
 import { criaEtapa2 } from './etapa2.js';
+import { criaEtapa3 } from './etapa3.js';
 import fElite from '../node_modules/@fontsource/special-elite/files/special-elite-latin-400-normal.woff2';
 import fGrace from '../node_modules/@fontsource/covered-by-your-grace/files/covered-by-your-grace-latin-400-normal.woff2';
 import fReenie from '../node_modules/@fontsource/reenie-beanie/files/reenie-beanie-latin-400-normal.woff2';
@@ -814,5 +815,7 @@ export async function criaEtapa1(o) {
     marca, desmarca, livre, livreP, DCX, B2T, fmt, angL, horas, COISAS, G2, GRIP, poseBraco, posePrancheta, gripPrancheta, prancheta, todos, get lanternaAntes() { return lanternaAntes }, set lanternaAntes(v) { lanternaAntes = v }, zonaDe, SEIS, salvo, grava, ladoGondola, uiMira };
   let e2 = null;
   try { e2 = await criaEtapa2(o, api) } catch (er) { console.error('etapa2', er && er.stack || er) }
-  return { passo, depois, tecla, botao, comeca, pausa, reinicia, S, get trava() { return S.trava || nomeAberto || !!(e2 && e2.trava) }, get carrega() { return !!S.ambas || !!(e2 && e2.carrega) }, get vel() { return e2 ? e2.vel : 1 }, get semCorrer() { return !!(e2 && e2.semCorrer) }, molhado: () => !!(e2 && e2.molhado()), mouse: (x, y) => !!(e2 && e2.mouse(x, y)), get e2() { return e2 }, feito, salvo, cracha, PESS, caixa, prancheta, COISAS, poeCaixa, pegaCaixa, get alvo() { return alvoAt } };
+  // etapa 3 (Ray entra na loja): por cima da etapa 2 (os ganchos da 3 vem primeiro)
+  try { if (e2) e2 = await criaEtapa3(o, api, e2) } catch (er) { console.error('etapa3', er && er.stack || er) }
+  return { api, passo, depois, tecla, botao, comeca, pausa, reinicia, S, get trava() { return S.trava || nomeAberto || !!(e2 && e2.trava) }, get carrega() { return !!S.ambas || !!(e2 && e2.carrega) }, get vel() { return e2 ? e2.vel : 1 }, get semCorrer() { return !!(e2 && e2.semCorrer) }, molhado: () => !!(e2 && e2.molhado()), mouse: (x, y) => !!(e2 && e2.mouse(x, y)), get e2() { return e2 }, feito, salvo, cracha, PESS, caixa, prancheta, COISAS, poeCaixa, pegaCaixa, get alvo() { return alvoAt } };
 }

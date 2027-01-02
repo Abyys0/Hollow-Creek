@@ -409,7 +409,7 @@ export async function criaEtapa2(o, A) {
     }
     // produtos que se movem
     for (const p of PROD) {
-      if (p.onde === 'mao' || p.onde === 'lixo' || p.oculto || p.onde === 'carrinho') continue; if (p.onde === 'caixa') continue; const ti = p.ti; const c = posDe(p, _v3); if (Math.abs(c.x - eye.x) > 2 || Math.abs(c.y - eye.y) > 2) continue;
+      if (p.onde === 'mao' || p.onde === 'lixo' || p.oculto || p.onde === 'carrinho' || p.onde === 'venda') continue; if (p.onde === 'caixa') continue; const ti = p.ti; const c = posDe(p, _v3); if (Math.abs(c.x - eye.x) > 2 || Math.abs(c.y - eye.y) > 2) continue;
       for (let q = 0; q < 3; q++) { lo_[q] = ti.c[q] - [ti.hx, ti.hy, ti.hz][q]; hi_[q] = ti.c[q] + [ti.hx, ti.hy, ti.hz][q] }
       const d = raioCaixa(m4De(p.m, _m), lo_, hi_, p.onde === 'chao' ? .03 : .004); if (d < best && (p.onde === 'chao' || d < 1.75)) { best = d; r = { tipo: 'prod', p } }
     }
@@ -543,6 +543,7 @@ export async function criaEtapa2(o, A) {
       if (n >= 320 || p.oculto) continue; const ti = p.ti; let base = null;
       if (p.onde === 'vaga' && p.vaga && (p.vaga.gerada ? !p.vaga.abaixoV : abaixo[p.vaga.k] < 0)) base = p.vaga.M0[11];
       else if (p.onde === 'chao' && p.dorme) base = F;
+      else if (p.onde === 'venda' && p.base != null) base = p.base;
       if (base == null) continue; const c = posDe(p, _v);
       const sx = (p.onde === 'chao' ? Math.max(ti.w, ti.h) : ti.w) + .05, sy = (p.onde === 'chao' ? Math.max(ti.d, ti.h * .6) : ti.d) + .05;
       const yaw = Math.atan2(p.m[4], p.m[0]);
@@ -1352,6 +1353,8 @@ export async function criaEtapa2(o, A) {
   }
   function dados() { return { repostos: REP.postos, total: REP.total, bonus: REP.bonus ? BONUS : 0, lata: AM.fim, balde: BAL.ondeTxt || null, salao: Math.round(cobertura(SALAO) * 100), quedas: PE.quedas || 0, trocas: BAL.trocas, carrinhoRangeu: CAR_.rangeu || 0 } }
   window.__E2 = { moveBalde: (x, y) => { desmarca('balde'); BAL.x = x; BAL.y = y; poseBalde(); poseEsfBalde(); poseEsfregao(); posePanoBalde(); marcaBalde() }, moveCarrinho: (x, y, yaw) => { desmarca("carrinho"); CAR_.x = x; CAR_.y = y; CAR_.yaw = yaw; poseCarrinho(); marcaCarrinho() }, cmV, supNaMira, RUB, raioCaixa, bloqueado, m4De, eye, vd, procura, procura2, acima, abaixo, VAZIAS, novoProduto, tplPorNome, caixaChao, atualizaCaixa, poeAbas, sondaPerto, PROD, VAGA, REP, CAIXAS, tinfo, nomeDe, cop, soltaFixa, larga, MAO, abreCaixa, mira: () => mira, AM, BAL, ESF, PANO, CAR_, LIX, SACO, MANCHAS, SUP, PIA, cobertura, SALAO, BANHO, molhadoEm, setLmb: v => lmb = v, PE, EMP, T: () => T, CAIDOS };
+  // etapa 3 usa os mesmos produtos (o cliente tira da prateleira, o caixa passa no leitor)
+  A.E2 = { cop, tinfo, pegavelK, cxK, grade, GX0, GY0, GS, GW, GH, acima, abaixo, VAGA, vagaDe, PROD, novoProduto, soltaFixa, posDe, m4De, deM4, sondaPerto, raioCaixa, gripProd, poseNaMao, curlDe, poloMao, tocar, somPega, somPoe, MAO, maoLivre, lanternaFora, lanternaVolta, chegaPerto, agachaPara, nomeDe, tplPorNome, larga, get SACO() { return SACO }, get PANO() { return PANO }, get EMP() { return EMP }, get CAR_() { return CAR_ } };
   return {
     passo, depois, tecla, usar, botao, mouse, txtModo, reinicia, resumo, dados,
     get trava() { return !!RUB.st }, get carrega() { return !!(EMP.on || CAR_.on) }, get vel() { return S.ambas === 'esfregao' ? .62 : EMP.on ? .7 : CAR_.on ? .78 : SACO.mao ? .9 : 1 }, get semCorrer() { return !!(S.ambas || EMP.on || CAR_.on) }, molhado: () => molhadoEm(P.x - fw.x * .18, P.y - fw.y * .18) > .3, get semMira() { return !!mira.tipo || EMP.on || CAR_.on || !!RUB.st },

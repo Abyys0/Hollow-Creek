@@ -80,17 +80,19 @@ export async function criaCliente({H,blob,gun,TX,G,zones,M,R,mk,EA,EB,NILC,flash
  // ---- estado
  const c=new Float32Array(NC),Q=new Float32Array(NB*4),Rg=Array.from({length:NB},()=>M4()),Pg=Array.from({length:NB},()=>V3()),HD=N.osso.head.map(h=>V3(...h)),PR=N.osso.par,NMi=Object.fromEntries(N.osso.nm.map((n,i)=>[n,i]));
  const st={t:-PRIMEIRO,taxa:1,on:false,buz:0,parado:0,olha:0,pisca:0,prox:2,fala:null,ts:-99,ev:0};
+ // etapa 3: no meio do ciclo o corpo sai da animacao gravada e anda pela loja (controlado de fora); a picape fica parada
+ const LJ={quer:false,on:false,segura:false,T0:47.15,T1:58.42,Qs:new Float32Array(NB*4),Ps:V3(),mix:0,dentro:false,pose:null,entra:null,respira:true};
  const mB=M4(),mTmp=M4(),q1=new THREE.Quaternion(),q2=new THREE.Quaternion(),v1=V3(),v2=V3(),v3=V3(),UM=V3(1,1,1);
  const rotEm=(px,py,ang)=>{const cs=Math.cos(ang),sn=Math.sin(ang);return M4().set(cs,-sn,0,px-cs*px+sn*py, sn,cs,0,py-sn*px-cs*py, 0,0,1,0, 0,0,0,1)};
  function le(t){const f=Math.max(0,Math.min(AN.n-1.001,t*fps)),i=f|0,k=f-i,a=i*NC,b=(i+1)*NC;for(let j=0;j<NC;j++)c[j]=can[a+j]+(can[b+j]-can[a+j])*k;const ra=i*NB*4,rb=ra+NB*4;for(let j=0;j<NB;j++){let d=0;for(let z=0;z<4;z++)d+=rot[ra+j*4+z]*rot[rb+j*4+z];const s=d<0?-1:1;let l=0;for(let z=0;z<4;z++){const w=rot[ra+j*4+z]*(1-k)+s*rot[rb+j*4+z]*k;Q[j*4+z]=w;l+=w*w}l=1/Math.sqrt(l);for(let z=0;z<4;z++)Q[j*4+z]*=l}
   for(const o of[6,22]){const p=o===6?6:22;let l=Math.hypot(c[p],c[p+1],c[p+2],c[p+3])||1;for(let z=0;z<4;z++)c[p+z]/=l}}
  // canais: 0-2 quadril | 3-5 picape pos | 6-9 picape rot | 10 porta | 11 tampa | 12 volante | 13 ester | 14 dist | 15 v | 16 a | 17 marcha | 18 chave | 19-21 bico | 22-25 bico rot | 26 rumo | 27-28 centro
  const C0=V3(.455,.36,1.035),AX=V3(.86,0,-.5).normalize(),RP=.372;const pend={a:0,b:0,va:0,vb:0};
- function esqueleto(dt,jog){for(let j=0;j<NB;j++)Rg[j].makeRotationFromQuaternion(q1.set(Q[j*4],Q[j*4+1],Q[j*4+2],Q[j*4+3]));
+ function esqueleto(dt,jog){const QQ=LJ.on?LJ.Qs:Q;const mx=LJ.on?0:LJ.mix,me=mx*mx*(3-2*mx);for(let j=0;j<NB;j++){q1.set(QQ[j*4],QQ[j*4+1],QQ[j*4+2],QQ[j*4+3]);if(me>0){q2.set(LJ.Qs[j*4],LJ.Qs[j*4+1],LJ.Qs[j*4+2],LJ.Qs[j*4+3]);q1.slerp(q2,me)}Rg[j].makeRotationFromQuaternion(q1)}
   const ts=st.t-TS;const ip=NMi.pelvis,ih=NMi.head,ik=NMi.neck_01,i3=NMi.spine_03;
   // vira o rosto para o jogador quando ele chega perto
-  if(jog){const pr=(ts>25.6&&ts<34.4)||(ts>41.2&&ts<43)||(ts>54.2&&ts<55.6);v1.set(jog.x-c[0],jog.y-c[1],jog.z+1.6-c[2]-.68);const d=Math.hypot(v1.x,v1.y);const e=Rg[i3].elements;const fx=-e[4],fy=-e[5];let yaw=Math.atan2(v1.y,v1.x)-Math.atan2(fy,fx);yaw=Math.atan2(Math.sin(yaw),Math.cos(yaw));const quer=pr&&d<4.6&&d>.5&&Math.abs(yaw)<2.0?1:0;st.olha+=(quer-st.olha)*(1-Math.exp(-dt*(quer?1.7:2.4)));if(st.olha>.002){const he=Rg[ih].elements;let ya=Math.atan2(-he[5],-he[4])-Math.atan2(fy,fx);ya=Math.atan2(Math.sin(ya),Math.cos(ya));const al=Math.max(-1.3,Math.min(1.3,yaw)),k=st.olha*st.olha*(3-2*st.olha),dy=(al-ya)*k;mTmp.makeRotationZ(dy);Rg[ih].premultiply(mTmp);mTmp.makeRotationZ(dy*.45);Rg[ik].premultiply(mTmp)}}
-  Pg[ip].set(c[0],c[1],c[2]);for(let j=0;j<NB;j++){if(j===ip)continue;const p=PR[j];if(p<0){v1.copy(HD[j]).sub(HD[ip]).applyMatrix4(Rg[j]);Pg[j].copy(Pg[ip]).add(v1);continue}v1.copy(HD[j]).sub(HD[p]).applyMatrix4(Rg[p]);Pg[j].copy(Pg[p]).add(v1)}
+  if(jog&&!LJ.on){const pr=(ts>25.6&&ts<34.4)||(ts>41.2&&ts<43)||(ts>54.2&&ts<55.6);v1.set(jog.x-c[0],jog.y-c[1],jog.z+1.6-c[2]-.68);const d=Math.hypot(v1.x,v1.y);const e=Rg[i3].elements;const fx=-e[4],fy=-e[5];let yaw=Math.atan2(v1.y,v1.x)-Math.atan2(fy,fx);yaw=Math.atan2(Math.sin(yaw),Math.cos(yaw));const quer=pr&&d<4.6&&d>.5&&Math.abs(yaw)<2.0?1:0;st.olha+=(quer-st.olha)*(1-Math.exp(-dt*(quer?1.7:2.4)));if(st.olha>.002){const he=Rg[ih].elements;let ya=Math.atan2(-he[5],-he[4])-Math.atan2(fy,fx);ya=Math.atan2(Math.sin(ya),Math.cos(ya));const al=Math.max(-1.3,Math.min(1.3,yaw)),k=st.olha*st.olha*(3-2*st.olha),dy=(al-ya)*k;mTmp.makeRotationZ(dy);Rg[ih].premultiply(mTmp);mTmp.makeRotationZ(dy*.45);Rg[ik].premultiply(mTmp)}}
+  if(LJ.on)Pg[ip].copy(LJ.Ps);else{Pg[ip].set(c[0],c[1],c[2]);if(me>0)Pg[ip].lerp(LJ.Ps,me)}for(let j=0;j<NB;j++){if(j===ip)continue;const p=PR[j];if(p<0){v1.copy(HD[j]).sub(HD[ip]).applyMatrix4(Rg[j]);Pg[j].copy(Pg[ip]).add(v1);continue}v1.copy(HD[j]).sub(HD[p]).applyMatrix4(Rg[p]);Pg[j].copy(Pg[p]).add(v1)}
   for(let j=0;j<NB;j++){const e=Rg[j].elements,h=HD[j],p=Pg[j];for(let r=0;r<3;r++){const a=e[r],b=e[4+r],d=e[8+r];ossos[j*3+r].set(a,b,d,(r===0?p.x:r===1?p.y:p.z)-(a*h.x+b*h.y+d*h.z))}}
   // pes para a sombra de contato
   const l=Pg[NMi.ball_l],r=Pg[NMi.ball_r];if(ts>5.4&&ts<63.6)G.uPes.value.set(l.x,l.y,r.x,r.y);else G.uPes.value.set(-999,0,-999,0);
@@ -104,12 +106,17 @@ export async function criaCliente({H,blob,gun,TX,G,zones,M,R,mk,EA,EB,NILC,flash
  function passo(dt,jog,ativo,som){A=som;
   if(!ativo){A&&A.cliente&&A.cliente(null);posto(0);return}
   let ts=st.t-TS;const tot=AN.n/fps;
+  if(LJ.segura&&st.t<0&&st.t+dt>-.6){posto(dt);fumaca(dt);return}
+  if(LJ.on){le(TS+LJ.T0);LJ.pose&&LJ.pose(dt);desenha(dt,jog);return}
   if(st.t<0||st.t>=tot-.06){if(st.on){st.on=false;raiz.visible=homem.visible=false;some();apaga();A&&A.cliente&&A.cliente(null)}if(st.t>=tot-.06)st.t=-PAUSA;st.t+=dt;st.ev=0;posto(dt);fumaca(dt);return}
   if(!st.on){st.on=true;raiz.visible=homem.visible=true;st.taxa=1;visor('00.00','0.000')}
   // respeita quem esta na frente
   le(st.t);const v=c[15],[lx,ly]=local(jog.x,jog.y);const frente=v>.05||(ts>TP-1&&ts<TP+3)?lx>1.9&&lx<3.6+v*1.15&&Math.abs(ly)<1.35+Math.max(0,.0)&&(ts<0||ts>TP-.6):false;
   const alv=frente?0:1;st.taxa+=Math.max(-dt*(v>5?1.1:2.2),Math.min(dt*.8,alv-st.taxa));st.taxa=Math.max(0,Math.min(1,st.taxa));if(frente&&st.taxa<.05){st.parado+=dt;if(st.parado>2.2&&A&&A.buzina){A.buzina(pos(c[27],c[28],.9));st.parado=-4.5}}else if(!frente)st.parado=0;
-  const t0=st.t;st.t+=dt*st.taxa;ts=st.t-TS;le(st.t);
+  const t0=st.t;st.t+=dt*st.taxa;ts=st.t-TS;
+  if(LJ.quer&&t0-TS<LJ.T0&&ts>=LJ.T0){st.t=TS+LJ.T0;le(st.t);for(let j=0;j<NB*4;j++)LJ.Qs[j]=Q[j];LJ.Ps.set(c[0],c[1],c[2]);LJ.on=true;LJ.entra&&LJ.entra();LJ.pose&&LJ.pose(dt);desenha(dt,jog);return}
+  if(LJ.mix>0)LJ.mix=Math.max(0,LJ.mix-dt/.55);
+  le(st.t);
   while(st.ev<EV.length&&EV[st.ev][0]<t0-TS-.001)st.ev++;while(st.ev<EV.length&&EV[st.ev][0]<=ts){toca(EV[st.ev]);st.ev++}
   desenha(dt,jog)}
  function toca(e){if(!A||!A.fx)return;const n=e[1],pp=n==='passo'?pos(e[2],e[3],.05):['tampa','tampaf','rosca','poe','encaixa','fluxo','trava','corta','tiraenc'].includes(n)?pos(8.75,-9.9,1):['tira','pendura','motor','motoroff','passa','bip','tecla','ok'].includes(n)?pos(7.9,-11.1,1.4):pos(7.4,-9.5,1.1);A.fx(n,pp)}
@@ -137,7 +144,7 @@ export async function criaCliente({H,blob,gun,TX,G,zones,M,R,mk,EA,EB,NILC,flash
   // sombra da luminaria mais proxima
   let me=99,q=LAMP[0];for(const l of LAMP){const d=Math.hypot(c[27]-l[0],c[28]-l[1]);if(d<me){me=d;q=l}}const K=Math.max(0,Math.min(1,(8.6-me)/3.2));G.uSP.value.set(q[0],5.08,-q[1]);G.uSK.value.set(1,K,0,Math.min(1,c[10]/35));PK.value=Math.max(0,Math.min(1,(9-Math.hypot(c[27]-7.95,c[28]+8.95))/5));
   // solidos para o jogador
-  for(let i=0;i<5;i++){const l=-2.1+i*.93+.15,x=c[27]+Math.cos(h)*l,y=c[28]+Math.sin(h)*l,r=.80;sols[i][0]=x-r;sols[i][1]=y-r;sols[i][2]=x+r;sols[i][3]=y+r}if(ts>6&&ts<62.8){const x=c[0],y=c[1];sols[5][0]=x-.16;sols[5][1]=y-.16;sols[5][2]=x+.16;sols[5][3]=y+.16}else sols[5][0]=sols[5][1]=sols[5][2]=sols[5][3]=1e4;
+  for(let i=0;i<5;i++){const l=-2.1+i*.93+.15,x=c[27]+Math.cos(h)*l,y=c[28]+Math.sin(h)*l,r=.80;sols[i][0]=x-r;sols[i][1]=y-r;sols[i][2]=x+r;sols[i][3]=y+r}if(ts>6&&ts<62.8){const x=LJ.on?LJ.Ps.x:c[0],y=LJ.on?LJ.Ps.y:c[1];sols[5][0]=x-.16;sols[5][1]=y-.16;sols[5][2]=x+.16;sols[5][3]=y+.16}else sols[5][0]=sols[5][1]=sols[5][2]=sols[5][3]=1e4;
   // bomba
   const gal=Math.max(0,Math.min(14.206,(ts-22.7)/12*14.206));const vv=(gal*3.19).toFixed(2);visor(vv.length<5?'0'+vv:vv,gal.toFixed(3));
   posto(dt);
@@ -145,7 +152,7 @@ export async function criaCliente({H,blob,gun,TX,G,zones,M,R,mk,EA,EB,NILC,flash
   cart.visible=ts>50.55&&ts<55.3;if(cart.visible){if(ts>52.30&&ts<54.45){mTmp.makeRotationZ(Math.PI);mTmp.setPosition(7.465,-11.078,1.455)}else{const j=NMi.hand_r,e=Rg[j];const f=V3(...N.osso.head[NMi.middle_01_r]).sub(HD[j]).normalize();const ix=Pg[NMi.index_03_r],th=Pg[NMi.thumb_03_r];v2.copy(ix).add(th).multiplyScalar(.5);const dirf=f.clone().applyMatrix4(e).normalize();v3.copy(th).sub(ix);v3.addScaledVector(dirf,-v3.dot(dirf));if(v3.lengthSq()<1e-8)v3.set(0,0,1);v3.normalize();v1.crossVectors(dirf,v3);mTmp.makeBasis(v1,dirf,v3);v2.addScaledVector(dirf,.030);mTmp.setPosition(v2)}cart.matrix.copy(B2T).multiply(mTmp)}
   // fumaca
   const mot=ts<2.2||ts>66.95;ft+=dt*(mot?(ts>66.95&&ts<67.9?34:7+c[15]*.8):0);while(ft>1){ft--;v1.set(-2.9,-.70,.335).applyMatrix4(corpo.matrixWorld);v2.set(-1.1-Math.random()*.6,(Math.random()-.5)*.3,.1).transformDirection(corpo.matrixWorld).multiplyScalar(.75);const fw=v3.set(1,0,0).transformDirection(corpo.matrixWorld);v2.addScaledVector(fw,c[15]*.55);if(c[15]<7)solta(v1,v2,.05+Math.random()*.03,(ts>66.95&&ts<67.9?.55:.26),1.7+Math.random()*1.1)}
-  if(ts>6.5&&ts<62){rt_-=dt;if(rt_<0){rt_=3.7+Math.random()*.6;st.sop=.7}if(st.sop>0){st.sop-=dt;if(Math.random()<dt*16){const e=Rg[NMi.head];v1.set(0,-1,-.12).applyMatrix4(e);const p=v2.copy(Pg[NMi.head]).addScaledVector(v1,.15);p.z+=.035;solta(v3.set(p.x,p.z,-p.y),_a.set(v1.x*.42,v1.z*.42+.02,-v1.y*.42),.022,.17,1.15)}}}
+  if(ts>6.5&&ts<62&&LJ.respira){rt_-=dt;if(rt_<0){rt_=3.7+Math.random()*.6;st.sop=.7}if(st.sop>0){st.sop-=dt;if(Math.random()<dt*16){const e=Rg[NMi.head];v1.set(0,-1,-.12).applyMatrix4(e);const p=v2.copy(Pg[NMi.head]).addScaledVector(v1,.15);p.z+=.035;solta(v3.set(p.x,p.z,-p.y),_a.set(v1.x*.42,v1.z*.42+.02,-v1.y*.42),.022,.17,1.15)}}}
   fumaca(dt);
   if(A&&A.cliente)A.cliente({p:pos(c[27]+Math.cos(h)*1.4,c[28]+Math.sin(h)*1.4,.7),pt:pos(c[27]-Math.cos(h)*1,c[28]-Math.sin(h)*1,.2),v:c[15]*st.taxa,a:c[16],lig:mot,part:ts>66.3&&ts<67.0,bomba:ts>18.75&&ts<41,fluxo:ts>22.7&&ts<34.7})}
  // bico e mangueira (ficam no lugar mesmo sem cliente)
@@ -162,4 +169,4 @@ export async function criaCliente({H,blob,gun,TX,G,zones,M,R,mk,EA,EB,NILC,flash
   RT.viewport.set(0,0,1024,1024);RT.scissor.set(0,0,1024,1024)}
  const rScene=new THREE.Scene();rScene.matrixWorldAutoUpdate=false;
  function sonda(cena){const k=new THREE.CubeCamera(.05,900,eps);k.position.set(7.6,1.25,8.6);k.children.forEach(q=>q.layers.enable(1));k.updateMatrixWorld();G.uCam.value.copy(k.position);G.uCamB.value.copy(k.position);eps.texture.generateMipmaps=true;R.setRenderTarget(null);k.update(R,cena);EP.value=eps.texture}
- return{extra,hp,passo,sombras,sonda,homem,hSom,raiz,bomba,st,tri,desenha,le,c,TS,TP,AN,vai:t=>{st.t=t;st.on=true;raiz.visible=homem.visible=true;le(t);const e=st.taxa;desenha(1/60,null);teto=c[10]>1.5?1:0;farol=t-TS<2.62||t-TS>67.45?1:0;for(let k=90;k>=0;k--){le(Math.max(0,t-k/30));posto(1/30)}le(t);desenha(1/60,null)}}}
+ return{extra,hp,passo,sombras,sonda,homem,hSom,raiz,bomba,st,tri,desenha,le,c,TS,TP,AN,LJ,Q,Rg,Pg,HD,PR,NMi,NB,EV,ossos:N.osso,vai:t=>{st.t=t;st.on=true;raiz.visible=homem.visible=true;le(t);const e=st.taxa;desenha(1/60,null);teto=c[10]>1.5?1:0;farol=t-TS<2.62||t-TS>67.45?1:0;for(let k=90;k>=0;k--){le(Math.max(0,t-k/30));posto(1/30)}le(t);desenha(1/60,null)}}}
